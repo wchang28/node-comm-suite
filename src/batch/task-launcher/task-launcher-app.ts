@@ -106,7 +106,7 @@ export class TaskLauncherApp extends EventEmitter implements INodeIdentitySource
     public listenHost: string;
     public listenPort: number;
     public systemLoadPoolingIntervalMS: number;
-    public totalTaskSlots: number;  // total number of task slots available on this node = total number of tasks are allowed be run on this node concurrently
+    public allocatedTaskSlots: number;  // total number of task slots allocated on this node = total number of tasks are allowed be run on this node concurrently
     private _localBaseUrl: string;
     public mainDiskDrivePath: string | null;
     private _sseClient: Client;
@@ -120,7 +120,7 @@ export class TaskLauncherApp extends EventEmitter implements INodeIdentitySource
         listenPort?: number | null,
         systemLoadPoolingIntervalMS?: number | null,
         reservedCPUs?: number | null,
-        totalTaskSlots?: number | null,
+        allocatedTaskSlots?: number | null,
         mainDiskDrivePath?: string | null
     ) {
         super();
@@ -131,7 +131,7 @@ export class TaskLauncherApp extends EventEmitter implements INodeIdentitySource
         assert(this.listenHost, `listenHost must be defined`);
         assert(this.listenPort > 0 && this.listenPort < 65536, `listenPort (${this.listenPort}) must be a valid port number between 1 and 65535`);
         assert(this.systemLoadPoolingIntervalMS >= 500, `systemLoadPoolingIntervalMS (${this.systemLoadPoolingIntervalMS}) must be at least 500ms`);
-        this.totalTaskSlots = this.calculateTotalTaskSlots(reservedCPUs, totalTaskSlots);
+        this.allocatedTaskSlots = this.calculateAllocatedTaskSlots(reservedCPUs, allocatedTaskSlots);
         this._localBaseUrl = `http://127.0.0.1:${this.listenPort}`;
         this.mainDiskDrivePath = this.getMainDiskDrivePath(mainDiskDrivePath);
         // SSE request client initialization
@@ -267,17 +267,20 @@ export class TaskLauncherApp extends EventEmitter implements INodeIdentitySource
         const info: NodeIdentifyInfo = {
             sessionId: this.sessionId,
             hostname: this.hostname,
-            totalTaskSlots: this.totalTaskSlots,
+            allocatedTaskSlots: this.allocatedTaskSlots,
             currentLoading
         }
         return info;
     }
+    get usedTaskSlots(): number {
+        return this._tasksTracker.numRunningTasks;
+    }
     get taskUtilization(): TaskUtilizationInfo {
-        const totalTaskSlots = this.totalTaskSlots;
-        const usedTaskSlots = this._tasksTracker.numRunningTasks;
-        const utilizationPercent = usedTaskSlots / totalTaskSlots * 100.0;
+        const allocatedTaskSlots = this.allocatedTaskSlots;
+        const usedTaskSlots = this.usedTaskSlots;
+        const utilizationPercent = usedTaskSlots / allocatedTaskSlots * 100.0;
         return {
-            totalTaskSlots,
+            allocatedTaskSlots,
             usedTaskSlots,
             utilizationPercent
         };
@@ -509,14 +512,14 @@ export class TaskLauncherApp extends EventEmitter implements INodeIdentitySource
         const jobRouter = this.createJobRouter();
         app.use("/job", jobRouter);
     }
-    private calculateTotalTaskSlots(reservedCPUs?: number | null, totalTaskSlots?: number | null): number {
-        if (typeof totalTaskSlots === "number" && totalTaskSlots > 0) {
-            return totalTaskSlots!;
+    private calculateAllocatedTaskSlots(reservedCPUs?: number | null, allocatedTaskSlots?: number | null): number {
+        if (typeof allocatedTaskSlots === "number" && allocatedTaskSlots > 0) {
+            return allocatedTaskSlots!;
         } else {
             const reserved = ((typeof reservedCPUs === "number" && reservedCPUs >= 0) ? reservedCPUs! : 2);
             const totalCPUs = os.cpus().length;
-            const totalTaskSlots = totalCPUs - reserved;
-            return (totalTaskSlots > 0 ? totalTaskSlots : 1);
+            const allocatedTaskSlots = totalCPUs - reserved;
+            return (allocatedTaskSlots > 0 ? allocatedTaskSlots : 1);
         }
     }
     private async handleNodeIdentify() {

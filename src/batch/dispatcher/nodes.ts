@@ -37,14 +37,14 @@ export class Node extends EventEmitter {
     private _numAvailableTaskSlots: number;
     private _dismounting: boolean = false;
     private _lastIdleTime: number | null;
-    constructor(private _connection: Connection, public id: NodeId, public sessionId: NodeSessionId, public hostname: NodeName, public totalTaskSlots: number, private _currentLoading: SystemLoadingInfo) {
+    constructor(private _connection: Connection, public id: NodeId, public sessionId: NodeSessionId, public hostname: NodeName, public allocatedTaskSlots: number, private _currentLoading: SystemLoadingInfo) {
         super();
         assert(this.id, "Node ID must be defined");
         assert(this.id === this._connection.connId, `Node ID ${this.id} must match connection ID ${this._connection.connId}`);
         assert(this.sessionId, `Node session ID musst be defined (node=${id})`);
         assert(this.hostname, `Node hostname must be defined (node=${id})`);
-        assert(this.totalTaskSlots > 0, `Total CPUs must be greater than 0 (node=${id}, totalTaskSlots=${totalTaskSlots})`);
-        this._numAvailableTaskSlots = this.totalTaskSlots;
+        assert(this.allocatedTaskSlots > 0, `Total CPUs must be greater than 0 (node=${id}, allocatedTaskSlots=${allocatedTaskSlots})`);
+        this._numAvailableTaskSlots = this.allocatedTaskSlots;
         this._dismounting = false;
         this._lastIdleTime = Date.now();
         this._connection.on("message", (event: string, data?: any) => { // the connection received a message
@@ -58,7 +58,7 @@ export class Node extends EventEmitter {
         return this._numAvailableTaskSlots;
     }
     get numUsedTaskSlots(): number {
-        return this.totalTaskSlots - this._numAvailableTaskSlots;
+        return this.allocatedTaskSlots - this._numAvailableTaskSlots;
     }
     get idle(): boolean {
         return (this.numUsedTaskSlots === 0);
@@ -129,8 +129,8 @@ export class Node extends EventEmitter {
         const old = this._numAvailableTaskSlots;
         const wasIdle = this.idle;
         this._numAvailableTaskSlots += count;
-        if (this._numAvailableTaskSlots > this.totalTaskSlots) {
-            this._numAvailableTaskSlots = this.totalTaskSlots;
+        if (this._numAvailableTaskSlots > this.allocatedTaskSlots) {
+            this._numAvailableTaskSlots = this.allocatedTaskSlots;
         }
         if (this._numAvailableTaskSlots !== old) {
             this.safeEmit('task-slots-change');
@@ -142,10 +142,10 @@ export class Node extends EventEmitter {
         }
     }
     get utilizationPercent(): number {
-        return (this.numUsedTaskSlots / this.totalTaskSlots) * 100.0;
+        return (this.numUsedTaskSlots / this.allocatedTaskSlots) * 100.0;
     }
     get utilization(): string {
-        const s =`${this.numUsedTaskSlots}/${this.totalTaskSlots}=${this.utilizationPercent.toFixed(2)}%`;
+        const s =`${this.numUsedTaskSlots}/${this.allocatedTaskSlots}=${this.utilizationPercent.toFixed(2)}%`;
         return s;
     }
     get enabled(): boolean {
@@ -169,9 +169,11 @@ export class Node extends EventEmitter {
     disable() {
         this.enabled = false;
     }
+    /*
     get totalEnabledTaskSlots(): number {
-        return this.enabled ? this.totalTaskSlots : 0;
+        return this.enabled ? this.allocatedTaskSlots : 0;
     }
+    */
     get numUsableTaskSlots(): number {
         return this.enabled ? this._numAvailableTaskSlots : 0;
     }
@@ -254,7 +256,7 @@ export class Node extends EventEmitter {
             hostname: this.hostname,
             remoteSocketAddress: this.remoteSocketAddress,
             enabled: this._enabled,
-            totalTaskSlots: this.totalTaskSlots,
+            allocatedTaskSlots: this.allocatedTaskSlots,
             numUsedTaskSlots: this.numUsedTaskSlots,
             numUsableTaskSlots: this.numUsableTaskSlots,
             utilization: this.utilization,
@@ -430,15 +432,15 @@ export class NodesTracker extends EventEmitter implements INodeTaskDispatcher {
         }
         return total;
     }
-    get totalTaskSlots(): number {
+    get allocatedTaskSlots(): number {
         let total: number = 0;
         for (const node of this._nodes.values()) {
-            total += node.totalTaskSlots;
+            total += node.allocatedTaskSlots;
         }
         return total;
     }
     get utilizationPercent(): number | null {
-        const total = this.totalTaskSlots;
+        const total = this.allocatedTaskSlots;
         const used = this.numUsedTaskSlots;
         if (total > 0 && used >= 0) {
             return (used / total) * 100.0;
@@ -449,7 +451,7 @@ export class NodesTracker extends EventEmitter implements INodeTaskDispatcher {
     get utilization(): string {
         const utilizationPercent = this.utilizationPercent;
         const percent = (utilizationPercent != null ? `${utilizationPercent.toFixed(2)}%` : 'N/A');
-        const s =`${this.numUsedTaskSlots}/${this.totalTaskSlots}=${percent}`;
+        const s =`${this.numUsedTaskSlots}/${this.allocatedTaskSlots}=${percent}`;
         return s;
     }
     // Returns whether there are any usable task slots available across all nodes
@@ -508,7 +510,7 @@ export class NodesTracker extends EventEmitter implements INodeTaskDispatcher {
         const promises = nodes.map(node => node.updateSystemLoading());
         await Promise.all(promises);
     }
-    // return the list of dismountable candidate nodes at the moment
+    // return a list of dismountable candidate nodes at the moment
     get dismountableCandidateNodes(): NodeId[] {
         const candidateNodes = Array.from(this._nodes.values()).filter(node => (node.dismountableCandidate));
         return candidateNodes.map(node => node.id);
@@ -536,7 +538,7 @@ export class NodesTracker extends EventEmitter implements INodeTaskDispatcher {
             numNodes: this.numNodes,
             numAvailableTaskSlots: this.numAvailableTaskSlots,
             numUsedTaskSlots: this.numUsedTaskSlots,
-            totalTaskSlots: this.totalTaskSlots,
+            allocatedTaskSlots: this.allocatedTaskSlots,
             numUsableTaskSlots: this.numUsableTaskSlots,
             utilizationPercent: this.utilizationPercent,
             utilization: this.utilization,

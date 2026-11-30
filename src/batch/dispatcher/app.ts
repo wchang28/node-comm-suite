@@ -70,7 +70,7 @@ dispatcher.on("dispatching", (sessionId) => {
 }).on("stopped", () => {
     console.log(`Dispatcher <<stopped>>`);
 }).on("node-added", (node) => {
-    console.log(`<<node-added>>: ${node.hostname} (ID: ${node.id}, Session ID: ${node.sessionId}, Total Task Slots: ${node.totalTaskSlots})`);
+    console.log(`<<node-added>>: ${node.hostname} (ID: ${node.id}, Session ID: ${node.sessionId}, Allocated Task Slots: ${node.allocatedTaskSlots})`);
     console.log(`Current nodes: ${dispatcher.numNodes}, Usable Task Slots: ${dispatcher.numUsableTaskSlots}`);
 }).on("node-removed", (node) => {
     console.log(`<<node-removed>>: ${node.hostname} (ID: ${node.id}, Session ID: ${node.sessionId})`);

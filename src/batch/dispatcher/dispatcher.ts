@@ -58,8 +58,8 @@ export class Dispatcher extends EventEmitter {
             try {
                 const nodeId = connection.connId;
                 const result = await connection.request<NodeIdentifyInfo>("/identify", "GET");  // ask the node to identify itself
-                const {sessionId, hostname, totalTaskSlots, currentLoading} = result;
-                const node = new Node(connection, nodeId, sessionId, hostname, totalTaskSlots, currentLoading);
+                const {sessionId, hostname, allocatedTaskSlots, currentLoading} = result;
+                const node = new Node(connection, nodeId, sessionId, hostname, allocatedTaskSlots, currentLoading);
                 this._nodesTracker.addNode(node);
             } catch (err) {}
         }).on("disconnected", (connection) => {

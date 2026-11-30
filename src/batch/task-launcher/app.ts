@@ -34,6 +34,9 @@ app.on("started", (listenAddr) => {
 }).on("task-dispatch-received", (j, t) => {
     console.log(`<<task-dispatch-received>> Task (${j}, ${t}) dispatch received.`);
 }).on("task-launched", (j, t, pid) => {
+    if (app.usedTaskSlots > app.allocatedTaskSlots) {
+        console.error(`!!! used task slots (${app.usedTaskSlots}) exceeded allocated task slots (${app.allocatedTaskSlots}) !!!`);
+    }
     console.log(`<<task-launched>> Task (${j}, ${t}) launched. pid=${pid}`);
 }).on("task-finished", (j, t, pid, durationMS, code) => {
     console.log(`<<task-finished>> Task (${j}, ${t}) finished. pid=${pid}, durationMS=${durationMS}, code=${code}`);

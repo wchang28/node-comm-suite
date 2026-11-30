@@ -19,7 +19,7 @@ export type TaskLauncherClientInfo = {
 }
 
 export interface TaskUtilizationInfo {
-    totalTaskSlots: number;
+    allocatedTaskSlots: number;
     usedTaskSlots: number;
     utilizationPercent: number;
 }
@@ -82,7 +82,7 @@ export interface SystemLoadingInfo {
 export interface NodeIdentifyInfo {
     sessionId: NodeSessionId;
     hostname: NodeName;
-    totalTaskSlots: number;  // total number of task slots available on this node (> 0)
+    allocatedTaskSlots: number;  // total number of task slots available on this node (> 0)
     currentLoading: SystemLoadingInfo;
 }
 
@@ -92,7 +92,7 @@ export interface NodeInfoRow {
     hostname: NodeName;
     remoteSocketAddress: string;
     enabled: boolean;
-    totalTaskSlots: number;
+    allocatedTaskSlots: number;
     numUsedTaskSlots: number;
     numUsableTaskSlots: number;
     utilization: string;
@@ -196,7 +196,7 @@ export interface NodesTrackerJSON {
     numNodes: number;
     numAvailableTaskSlots: number;
     numUsedTaskSlots: number;
-    totalTaskSlots: number;
+    allocatedTaskSlots: number;
     numUsableTaskSlots: number;
     utilizationPercent: number | null;
     utilization: string;

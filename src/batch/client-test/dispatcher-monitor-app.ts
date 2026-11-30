@@ -23,7 +23,7 @@ client.on("ready", () => {
         console.log(`numNodes=${d.numNodes}`);
         console.log(`numAvailableTaskSlots=${d.numAvailableTaskSlots}`);
         console.log(`numUsedTaskSlots=${d.numUsedTaskSlots}`);
-        console.log(`totalTaskSlots=${d.totalTaskSlots}`);
+        console.log(`allocatedTaskSlots=${d.allocatedTaskSlots}`);
         console.log(`numUsableTaskSlots=${d.numUsableTaskSlots}`);
         console.log(`utilization=${d.utilization}`);
         console.table(d.nodes);
