@@ -59,4 +59,5 @@ test-data/
 db-configs*.json
 counter*.json
 route-map*.json
+static-tokens*.json
 stderr*.log

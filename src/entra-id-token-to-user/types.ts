@@ -4,9 +4,9 @@ export type StaticAccessToken = string;
 export type UserId = string;
 
 export interface StaticTokenRow {
-    token: StaticAccessToken;
     userId: UserId;
     userName: string;
+    token: StaticAccessToken;
     roles: string | string[];
 }
 
