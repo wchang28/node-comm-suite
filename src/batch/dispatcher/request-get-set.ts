@@ -2,7 +2,6 @@ import type { Request } from 'express';
 import type { IPoolDataPlaneDBPool } from './db-pools.js';
 import type { User, Job, NodeInfoRow } from '../types.js';
 import type { IDispatcherAbstraction, SelfFetchFunction } from './types.js';
-import { info } from 'console';
 
 export class RequestGetSet {
     constructor(private _request: Request) {

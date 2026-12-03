@@ -2,27 +2,47 @@ import express, { Request, Response } from 'express';
 import morgan from 'morgan';
 import helmet from 'helmet';
 import { loadStaticTokensDef } from './static-tokens.js';
-import type {StaticAccessToken, UserId, StaticTokenRow, User } from './types.js';
+import type {StaticTokensDef, StaticAccessToken, UserId, StaticTokenRow, User } from './types.js';
 import { createRemoteJWKSet, jwtVerify, type JWTVerifyOptions } from "jose";
-import { type MsEntraIdJwtTokenClaim, MsEntraIdTokenClaims } from '../jwt/ms-entra-id-jwt-token-claim.js';
+import { type MsEntraIdJwtTokenClaim, MsEntraIdTokenClaims, getJWKSetUrl, getValidTokenIssuers } from '../jwt/ms-entra-id-jwt-token-claim.js';
+import {error_message} from '../utils.js';
+
+// environment variables and configuration:
+// PORT: port number for the server to listen on
+// LISTEN_HOST: host address for the server to listen on
+// TENANT_ID: Microsoft Entra ID tenant ID (required)
+// EXPECTED_AUDIENCE: expected audience for the JWT token (aud claim)
+// STATIC_TOKENS_FILE: path to the static tokens JSON file
+// DEFAULT_USER_ROLE: default role to assign to users if not specified in the static tokens
 
 const PORT: number = (process.env.PORT ? parseInt(process.env.PORT) : 8080);
 const LISTEN_HOST: string = process.env.LISTEN_HOST || '0.0.0.0';
 
 const TENANT_ID = process.env.TENANT_ID || '';
 if (!TENANT_ID) {
-    throw new Error("TENANT_ID environment variable is not set");
+    console.error("TENANT_ID environment variable is not set");
+    process.exit(1);
 }
 
 const EXPECTED_AUDIENCE = process.env.EXPECTED_AUDIENCE || "";
+const STATIC_TOKENS_JSON_FILE = process.env.STATIC_TOKENS_JSON_FILE || "static-tokens.json";
+const DEFAULT_USER_ROLE = process.env.DEFAULT_USER_ROLE || "";
 
-const def = loadStaticTokensDef("static-tokens.json");
+let staticTokensDef: StaticTokensDef = [];
+try {
+    if (STATIC_TOKENS_JSON_FILE) {
+        staticTokensDef = loadStaticTokensDef(STATIC_TOKENS_JSON_FILE);
+    }
+} catch (err) {
+    const message = `Failed to load static tokens from file ${STATIC_TOKENS_JSON_FILE}: ${error_message(err)}, assuming no static tokens are available`;
+    console.error(message);
+}
 
 const staticTokenLookup: Record<StaticAccessToken, StaticTokenRow> = {};
-const userIdLookup: Record<UserId, StaticTokenRow> = {};
-def.forEach((row) => {
+const lookupByUserId: Record<UserId, StaticTokenRow> = {};
+staticTokensDef.forEach((row) => {
     staticTokenLookup[row.token] = row;
-    userIdLookup[row.userId] = row;
+    lookupByUserId[row.userId] = row;
 });
 
 const app = express();
@@ -45,57 +65,69 @@ app.get('/health', (req: Request, res: Response) => {
 });
 
 const JWKS = createRemoteJWKSet(
-    new URL(`https://login.microsoftonline.com/${TENANT_ID}/discovery/v2.0/keys`)
+    new URL(getJWKSetUrl(TENANT_ID))
 );
 
 async function verifyMSEntraIDJWTToken(token: string) {
-    const verifyOptions: JWTVerifyOptions = {
-        audience: EXPECTED_AUDIENCE ? EXPECTED_AUDIENCE : undefined,
-        algorithms: ["RS256"],
-        issuer: [`https://login.microsoftonline.com/${TENANT_ID}/v2.0`, `https://sts.windows.net/${TENANT_ID}/`]
-    };
-    const { payload } = await jwtVerify<MsEntraIdJwtTokenClaim>(token, JWKS, verifyOptions);
-    return payload;
+    try {
+        const verifyOptions: JWTVerifyOptions = {
+            audience: EXPECTED_AUDIENCE ? EXPECTED_AUDIENCE : undefined,
+            algorithms: ["RS256"],
+            issuer: getValidTokenIssuers(TENANT_ID)
+        };
+        const { payload } = await jwtVerify<MsEntraIdJwtTokenClaim>(token, JWKS, verifyOptions);
+        return payload;
+    } catch (err) {
+        throw new Error(`Invalid JWT token: ${error_message(err)}`);
+    }
 }
 
 app.get("/user", async (req: Request, res: Response) => {
-    const bearerToken = req.headers.authorization?.startsWith("Bearer ") ? req.headers.authorization.slice("Bearer ".length) : null;
-    if (!bearerToken) {
-        res.status(401).json({ message: "Unauthorized" });
-        return;
-    }
-    if (staticTokenLookup[bearerToken] !== undefined) { // the bearer token is a static token found in the static tokens lookup
-        const {userId, userName, roles} = staticTokenLookup[bearerToken];
-        const user: User = {
-            id: userId,
-            name: userName,
-            roles: Array.isArray(roles) ? roles : [roles]
-        };
-        res.json(user);
-    } else {    // assume it is a Microsoft Entra ID issued JWT token
-        const payload = await verifyMSEntraIDJWTToken(bearerToken);
-        const claims = new MsEntraIdTokenClaims(payload);
-        if (claims.isAppOnlyToken()) {
-            res.status(401).json({ message: "Token for service principal is not allowed" });
-        } else {
+    try {
+        const bearerToken = req.headers.authorization?.startsWith("Bearer ") ? req.headers.authorization.slice("Bearer ".length) : null;
+        if (!bearerToken) {
+            throw new Error("Unauthorized: Bearer token not provided");
+        }
+        if (staticTokenLookup[bearerToken] !== undefined) { // the bearer token is a static token found in the static tokens lookup
+            const {userId, userName, roles} = staticTokenLookup[bearerToken];
+            const userRoles = Array.isArray(roles) ? roles : [roles];
+            if (userRoles.length === 0 && DEFAULT_USER_ROLE) {
+                userRoles.push(DEFAULT_USER_ROLE);
+            }
+            const user: User = {
+                id: userId,
+                name: userName,
+                roles: userRoles
+            };
+            res.json(user);
+        } else {    // assume it is a Microsoft Entra ID issued JWT token
+            const payload = await verifyMSEntraIDJWTToken(bearerToken);
+            const claims = new MsEntraIdTokenClaims(payload);
+            if (claims.isAppOnlyToken()) {
+                throw new Error("Token for service principal is not allowed");
+            }
             const userId = claims.getUserId();
             if (!userId) {
-                res.status(401).json({ message: "User ID not found in token" });
-            } else {
-                const userName = userIdLookup[userId]?.userName ?? claims.getUserName();
-                if (!userName) {
-                    res.status(401).json({ message: "User name not found in token" });
-                } else {
-                    const roles = userIdLookup[userId]?.roles ?? claims.getRoles();
-                    const user: User = {
-                        id: userId,
-                        name: userName!,
-                        roles: Array.isArray(roles) ? roles : [roles]
-                    };
-                    res.json(user);
-                }
+                throw new Error("User ID not found in token");
             }
+            const userName = lookupByUserId[userId]?.userName ?? claims.getUserName();
+            if (!userName) {
+                throw new Error(`User name cannot be determined for user ID: ${userId}`);
+            }
+            const roles = lookupByUserId[userId]?.roles ?? claims.getRoles();
+            const userRoles = Array.isArray(roles) ? roles : [roles];
+            if (userRoles.length === 0 && DEFAULT_USER_ROLE) {
+                userRoles.push(DEFAULT_USER_ROLE);
+            }
+            const user: User = {
+                id: userId,
+                name: userName!,
+                roles: userRoles
+            };
+            res.json(user);
         }
+    } catch (err: any) {
+        res.status(401).json({ message: `${error_message(err)}` });
     }
 });
 

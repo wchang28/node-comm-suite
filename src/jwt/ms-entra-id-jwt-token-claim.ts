@@ -230,3 +230,14 @@ export class MsEntraIdTokenClaims {
         return isJwtExpired(this.claims, clockSkewSeconds);
     }
 }
+
+export function getJWKSetUrl(tenantId: string): string {
+    return `https://login.microsoftonline.com/${tenantId}/discovery/v2.0/keys`;
+}
+
+export function getValidTokenIssuers(tenantId: string): string[] {
+    return [
+        `https://login.microsoftonline.com/${tenantId}/v2.0`,   // Microsoft Entra ID token version v2.0 endpoint
+        `https://sts.windows.net/${tenantId}/`  // Microsoft Entra ID token version v1.0 endpoint
+    ];
+}
