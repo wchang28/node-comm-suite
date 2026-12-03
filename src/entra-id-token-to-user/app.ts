@@ -89,6 +89,7 @@ app.get("/user", async (req: Request, res: Response) => {
             throw new Error("Unauthorized: Bearer token not provided");
         }
         if (staticTokenLookup[bearerToken] !== undefined) { // the bearer token is a static token found in the static tokens lookup
+            console.log(`Received a static token`);
             const {userId, userName, roles} = staticTokenLookup[bearerToken];
             const userRoles = Array.isArray(roles) ? roles : [roles];
             if (userRoles.length === 0 && DEFAULT_USER_ROLE) {
@@ -103,6 +104,7 @@ app.get("/user", async (req: Request, res: Response) => {
         } else {    // assume it is a Microsoft Entra ID issued JWT token
             const payload = await verifyMSEntraIDJWTToken(bearerToken);
             const claims = new MsEntraIdTokenClaims(payload);
+            console.log(`Received a Microsoft Entra ID JWT token`);
             if (claims.isAppOnlyToken()) {
                 throw new Error("Token for service principal is not allowed");
             }
