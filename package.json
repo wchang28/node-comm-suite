@@ -24,6 +24,7 @@
     "on-premises-proxy-server": "node dist/on-premises-data-gateway/proxy-server.js",
     "on-premises-agent": "node dist/on-premises-data-gateway/agent.js",
     "sequence-generator": "node dist/sequence-generator/app.js",
+    "entra-id-token-to-user": "node dist/entra-id-token-to-user/app.js",
     "postinstall": "npm run transpile"
   },
   "author": "Wen Chang",
