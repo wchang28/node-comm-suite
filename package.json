@@ -4,6 +4,8 @@
   "description": "",
   "scripts": {
     "transpile": "tsc",
+    "clean-dist": "node -e \"const fs=require('fs'),path=require('path');const d='dist';if(fs.existsSync(d))for(const f of fs.readdirSync(d))fs.rmSync(path.join(d,f),{recursive:true,force:true})\"",
+    "reinstall": "node -e \"require('fs').rmSync('node_modules',{recursive:true,force:true})\" && npm install",
     "start": "node dist/sse-server.js",
     "start-sse-server": "node dist/sse-server.js",
     "start-sse-client": "node dist/sse-client.js",
