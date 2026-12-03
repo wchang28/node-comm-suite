@@ -1,4 +1,5 @@
 import { ConnectionId } from "../sse-server.js";
+import type { GenericUser } from "../types.js";
 
 export type JobId = string;
 export type TaskIndex = number;
@@ -149,10 +150,8 @@ export interface SystemLoadingMonitorConfig {
     poolingIntervalMS: number;
 }
 
-export interface User {
-    id: string;
-    name: string;
-}
+export type UserRole = "admin" | "user";
+export type User = GenericUser<UserRole>;
 
 export interface Task {
     cmd: string;

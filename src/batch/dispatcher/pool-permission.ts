@@ -4,8 +4,7 @@ export class PoolPermission {
     constructor(public user: User) {
     }
     get userIsAdministrator(): boolean {
-        // Implement your logic to check if the user is an administrator
-        return true; // Example: assume all users are administrators
+        return this.user.roles?.includes('admin') ?? false; // check if the user has the 'admin' role
     }
     canKillJob(job: Job): boolean {
         // Implement your permission logic here

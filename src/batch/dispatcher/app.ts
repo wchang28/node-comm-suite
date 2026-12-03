@@ -200,7 +200,8 @@ const authorizationMiddleware = async (req: Request, res: Response, next: NextFu
     }
     req_gs.user = {
         id: "00000000-0000-0000-0000-000000000001",
-        name: "Test Person"
+        name: "Test Person",
+        roles: ["admin"]
     };
     next();
 };

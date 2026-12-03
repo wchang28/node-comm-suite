@@ -1,3 +1,4 @@
+import {JWTPayload} from "jose";
 /** JOSE header of a JWT (RFC 7515 / RFC 7519). */
 export interface JwtHeader {
     /** Algorithm: the signing algorithm used, e.g. "HS256", "RS256", "ES256" (or "none" for unsigned tokens). */
@@ -12,25 +13,7 @@ export interface JwtHeader {
     [key: string]: unknown;
 }
 
-/** Claims set (payload) of a JWT. The named fields are the registered claims from RFC 7519 section 4.1. */
-export interface JwtPayload {
-    /** Issuer: who created and signed the token, e.g. an identity provider URL. */
-    iss?: string;
-    /** Subject: who the token is about, typically a user or client ID. */
-    sub?: string;
-    /** Audience: the recipient(s) the token is intended for; a single string or an array of strings. */
-    aud?: string | string[];
-    /** Expiration time: seconds since the Unix epoch after which the token must not be accepted. */
-    exp?: number;
-    /** Not before: seconds since the Unix epoch before which the token must not be accepted. */
-    nbf?: number;
-    /** Issued at: seconds since the Unix epoch when the token was created. */
-    iat?: number;
-    /** JWT ID: a unique identifier for the token, useful for preventing replay. */
-    jti?: string;
-    /** Any other (private or public) claims, e.g. "name", "email", "roles", "scope". */
-    [key: string]: unknown;
-}
+export type JwtPayload = JWTPayload;
 
 export interface DecodedJwt<P extends JwtPayload = JwtPayload, H extends JwtHeader = JwtHeader> {
     header: H;
