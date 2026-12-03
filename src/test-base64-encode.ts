@@ -1,4 +1,4 @@
-import {testBase64Encode, testBase64Decode} from "./jwt-test.js";
+import {testBase64Encode, testBase64Decode} from "./jwt/jwt-test.js";
 
 async function test() {
     /*
