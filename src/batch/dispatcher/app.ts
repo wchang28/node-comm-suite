@@ -14,9 +14,16 @@ import { IDispatcherAbstraction } from './types.js';
 import { DispatchMonitor } from './dispatch-monitor.js';
 import { MostRecentJobsMonitor } from './most-recent-jobs-monitor.js';
 import { ClientConnectionsMonitor } from './client-connections-monitor.js';
+import { authorizationToUserLookupFactory } from './auth-to-user-lookup-factory.js';
 
 const PORT: number = (process.env.PORT ? parseInt(process.env.PORT) : 8080);
 const LISTEN_HOST: string = process.env.LISTEN_HOST || '0.0.0.0';
+
+const AUTH_TO_USER_LOOKUP_URN = process.env.AUTH_TO_USER_LOOKUP_URN || '';
+if (!AUTH_TO_USER_LOOKUP_URN) {
+    throw new Error("Missing AUTH_TO_USER_LOOKUP_URN environment variable");
+}
+console.log(`Using AUTH_TO_USER_LOOKUP_URN: ${AUTH_TO_USER_LOOKUP_URN}`);
 
 // DB settings come from a JSON file (default ./db-configs.json, override with DB_CONFIGS_PATH)
 const dbConfigsPath = process.env.DB_CONFIGS_PATH ?? "db-configs.json";
@@ -188,22 +195,24 @@ class LocalDispatcherAbstraction implements IDispatcherAbstraction {
     }
 }
 
+const authToUserLookup = authorizationToUserLookupFactory(AUTH_TO_USER_LOOKUP_URN);
+
 const authorizationMiddleware = async (req: Request, res: Response, next: NextFunction) => {
-    // Implement your authorization logic here
-    const req_gs = new RequestGetSet(req);
     const authHeader = req.headers.authorization || "";
-    function getBearerToken() {
-        if (authHeader.startsWith("Bearer ")) {
-            return authHeader.slice("Bearer ".length);
+    try {
+        if (!authHeader) {
+            throw new Error("Missing Authorization header");
         }
-        return null;
+        const user = await authToUserLookup.lookupForUser(authHeader);
+        if (!user) {
+            throw new Error("Unauthorized");
+        }
+        const req_gs = new RequestGetSet(req);
+        req_gs.user = user;
+        next();
+    } catch(err) {
+        res.status(401).json({ message: 'Unauthorized' });
     }
-    req_gs.user = {
-        id: "00000000-0000-0000-0000-000000000001",
-        name: "Test Person",
-        roles: ["admin"]
-    };
-    next();
 };
 
 app.use(authorizationMiddleware, (req: Request, res: Response, next: NextFunction) => {

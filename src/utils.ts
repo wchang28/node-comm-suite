@@ -82,3 +82,20 @@ export function is_json_content(contentType: string) {
     const mimeType = contentType.split(';')[0].trim().toLowerCase();
     return (mimeType === 'application/json' || mimeType.endsWith('+json'));
 }
+
+/**
+ * Parses a handler URN string into its handler and query parameters.
+ * @param urn handler urn string in the format "handler?param_1=&value_1&param_2=value_2..."
+ * @returns An object containing the handler and a record of query parameters.
+ */
+// urn = "handler?param_1=&value_1&param_2=value_2..."
+export function parseHandlerUrn(urn: string): { handler: string; params: Record<string, string> } {
+    const qIndex = urn.indexOf('?');
+    const handler = (qIndex === -1 ? urn : urn.slice(0, qIndex)).trim();
+    const query = qIndex === -1 ? '' : urn.slice(qIndex + 1);
+    const params: Record<string, string> = {};
+    for (const [key, value] of new URLSearchParams(query)) {
+        params[key] = value;
+    }
+    return { handler, params };
+}
