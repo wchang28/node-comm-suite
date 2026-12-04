@@ -12,7 +12,7 @@ import {error_message} from '../utils.js';
 // LISTEN_HOST: host address for the server to listen on (default to '0.0.0.0')
 // TENANT_ID: Microsoft Entra ID tenant ID (required)
 // EXPECTED_AUDIENCE: expected audience for the JWT token (aud claim) (optional)
-// STATIC_TOKENS_FILE: path to the static tokens JSON file (optional)
+// STATIC_TOKENS_JSON_FILE: path to the static tokens JSON file (optional)
 // DEFAULT_USER_ROLE: default role to assign to users if not specified in the static tokens (optional)
 // ADMIN_ACCESS_TOKEN: static Bearer token that grants admin access (required)
 
