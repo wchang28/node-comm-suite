@@ -17,7 +17,7 @@ interface QueueEvents<I, O> {
 
 class Queue<I, O> extends EventEmitter {
     private jobs_: Job<I, O>[] = [];
-    constructor() {
+    constructor(private readonly maxQueueSize: number | null = null) {
         super();
     }
     on<K extends keyof QueueEvents<I, O>>(event: K, listener: QueueEvents<I, O>[K]): this {
@@ -42,6 +42,9 @@ class Queue<I, O> extends EventEmitter {
         }
     }
     enqueue(job: Job<I, O>): void {
+        if (this.maxQueueSize !== null && this.jobs_.length >= this.maxQueueSize) {
+            throw new Error("Queue is full");
+        }
         this.jobs_.push(job);
         this.safeEmit("enqueue", job);
         this.safeEmit("change");
@@ -117,10 +120,11 @@ export interface SequentialProcessorJSON<I> {
 
 export class SequentialProcessor<I, O> extends EventEmitter {
     private state_: State = "stopped";
-    private queue_: Queue<I, O> = new Queue<I, O>();
+    private queue_: Queue<I, O>;
     private processingJob_: Job<I, O> | null = null;
-    constructor(private readonly processor_: Processor<I, O>) {
+    constructor(private readonly processor_: Processor<I, O>, maxQueueSize: number | null = null) {
         super();
+        this.queue_= new Queue<I, O>(maxQueueSize)
         this.queue_.on("enqueue", () => {
             this.safeEmit("change");
             this.drain();
