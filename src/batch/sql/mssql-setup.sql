@@ -11,6 +11,7 @@ CREATE TABLE [pool_01].[GridJobTasks](
 	[status] [varchar](50) NOT NULL,
 	[cmd] [varchar](max) NOT NULL,
 	[tag] [varchar](250) NULL,
+	[cookie]  AS ([tag]),
 	[stdin] [varchar](max) NULL,
 	[envJSON] [varchar](max) NULL,
 	[createdDate] [datetime] NOT NULL,
@@ -88,6 +89,7 @@ AS
 	j.[jobId]
 	,j.[description]
 	,j.[tag]
+	,j.[cookie]
 	,j.[userId]
 	,j.[userName]
 	,j.[submitTime]

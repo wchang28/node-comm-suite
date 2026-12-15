@@ -30,6 +30,7 @@ CREATE TABLE pool_01."GridJobTasks"
     "status"          varchar(50)    NOT NULL CONSTRAINT "DF_GridJobTasks_status" DEFAULT ('IDLE'),
     "cmd"             text           NOT NULL,
     "tag"             varchar(250)   NULL,
+    "cookie"          varchar(250)   GENERATED ALWAYS AS ("tag") STORED,
     "stdin"           text           NULL,
     "envJSON"         text           NULL,
     "createdDate"     timestamp(3)   NOT NULL DEFAULT (LOCALTIMESTAMP),
@@ -108,6 +109,7 @@ AS
      j."jobId"
     ,j."description"
     ,j."tag"
+    ,j."cookie"
     ,j."userId"
     ,j."userName"
     ,j."submitTime"
@@ -162,6 +164,7 @@ CREATE OR REPLACE PROCEDURE pool_01.stp_job_abort
     ,INOUT "jobId"            bigint           DEFAULT NULL
     ,INOUT "description"      varchar          DEFAULT NULL
     ,INOUT "tag"              varchar          DEFAULT NULL
+    ,INOUT "cookie"           varchar          DEFAULT NULL
     ,INOUT "userId"           varchar          DEFAULT NULL
     ,INOUT "userName"         varchar          DEFAULT NULL
     ,INOUT "submitTime"       timestamp(3)     DEFAULT NULL
@@ -192,7 +195,7 @@ BEGIN
     WHERE "jobId" = p_job_id;
 
     SELECT v.*
-    INTO "jobId", "description", "tag", "userId", "userName", "submitTime", "status",
+    INTO "jobId", "description", "tag", "cookie", "userId", "userName", "submitTime", "status",
          "numTasks", "numTasksFinished", "startTime", "finishTime", "durationSeconds",
          "success", "numTasksSuccess", "finished", "completePct",
          "abortedById", "abortedBy", "abortTime"
@@ -217,6 +220,7 @@ CREATE OR REPLACE PROCEDURE pool_01.stp_job_append_tasks_page
     ,INOUT "jobId"            bigint           DEFAULT NULL
     ,INOUT "description"      varchar          DEFAULT NULL
     ,INOUT "tag"              varchar          DEFAULT NULL
+    ,INOUT "cookie"           varchar          DEFAULT NULL
     ,INOUT "userId"           varchar          DEFAULT NULL
     ,INOUT "userName"         varchar          DEFAULT NULL
     ,INOUT "submitTime"       timestamp(3)     DEFAULT NULL
@@ -266,7 +270,7 @@ BEGIN
     END IF;
 
     SELECT v.*
-    INTO "jobId", "description", "tag", "userId", "userName", "submitTime", "status",
+    INTO "jobId", "description", "tag", "cookie", "userId", "userName", "submitTime", "status",
          "numTasks", "numTasksFinished", "startTime", "finishTime", "durationSeconds",
          "success", "numTasksSuccess", "finished", "completePct",
          "abortedById", "abortedBy", "abortTime"
@@ -292,6 +296,7 @@ CREATE OR REPLACE PROCEDURE pool_01.stp_job_create_new
     ,INOUT "jobId"            bigint           DEFAULT NULL
     ,INOUT "description"      varchar          DEFAULT NULL
     ,INOUT "tag"              varchar          DEFAULT NULL
+    ,INOUT "cookie"           varchar          DEFAULT NULL
     ,INOUT "userId"           varchar          DEFAULT NULL
     ,INOUT "userName"         varchar          DEFAULT NULL
     ,INOUT "submitTime"       timestamp(3)     DEFAULT NULL
@@ -320,7 +325,7 @@ BEGIN
     RETURNING "jobId" INTO v_job_id;
 
     SELECT v.*
-    INTO "jobId", "description", "tag", "userId", "userName", "submitTime", "status",
+    INTO "jobId", "description", "tag", "cookie", "userId", "userName", "submitTime", "status",
          "numTasks", "numTasksFinished", "startTime", "finishTime", "durationSeconds",
          "success", "numTasksSuccess", "finished", "completePct",
          "abortedById", "abortedBy", "abortTime"
@@ -339,6 +344,7 @@ CREATE OR REPLACE PROCEDURE pool_01.stp_job_delete
     ,INOUT "jobId"            bigint           DEFAULT NULL
     ,INOUT "description"      varchar          DEFAULT NULL
     ,INOUT "tag"              varchar          DEFAULT NULL
+    ,INOUT "cookie"           varchar          DEFAULT NULL
     ,INOUT "userId"           varchar          DEFAULT NULL
     ,INOUT "userName"         varchar          DEFAULT NULL
     ,INOUT "submitTime"       timestamp(3)     DEFAULT NULL
@@ -361,7 +367,7 @@ AS $$
 #variable_conflict use_column
 BEGIN
     SELECT v.*
-    INTO "jobId", "description", "tag", "userId", "userName", "submitTime", "status",
+    INTO "jobId", "description", "tag", "cookie", "userId", "userName", "submitTime", "status",
          "numTasks", "numTasksFinished", "startTime", "finishTime", "durationSeconds",
          "success", "numTasksSuccess", "finished", "completePct",
          "abortedById", "abortedBy", "abortTime"
@@ -387,6 +393,7 @@ CREATE OR REPLACE PROCEDURE pool_01.stp_job_get
     ,INOUT "jobId"            bigint           DEFAULT NULL
     ,INOUT "description"      varchar          DEFAULT NULL
     ,INOUT "tag"              varchar          DEFAULT NULL
+    ,INOUT "cookie"           varchar          DEFAULT NULL
     ,INOUT "userId"           varchar          DEFAULT NULL
     ,INOUT "userName"         varchar          DEFAULT NULL
     ,INOUT "submitTime"       timestamp(3)     DEFAULT NULL
@@ -409,7 +416,7 @@ AS $$
 #variable_conflict use_column
 BEGIN
     SELECT v.*
-    INTO "jobId", "description", "tag", "userId", "userName", "submitTime", "status",
+    INTO "jobId", "description", "tag", "cookie", "userId", "userName", "submitTime", "status",
          "numTasks", "numTasksFinished", "startTime", "finishTime", "durationSeconds",
          "success", "numTasksSuccess", "finished", "completePct",
          "abortedById", "abortedBy", "abortTime"
@@ -547,6 +554,7 @@ CREATE OR REPLACE PROCEDURE pool_01.stp_job_replicate
     ,INOUT "jobId"            bigint           DEFAULT NULL
     ,INOUT "description"      varchar          DEFAULT NULL
     ,INOUT "tag"              varchar          DEFAULT NULL
+    ,INOUT "cookie"           varchar          DEFAULT NULL
     ,INOUT "userId"           varchar          DEFAULT NULL
     ,INOUT "userName"         varchar          DEFAULT NULL
     ,INOUT "submitTime"       timestamp(3)     DEFAULT NULL
@@ -607,7 +615,7 @@ BEGIN
     AND (NOT COALESCE(p_failed_tasks_only, false) OR NOT t."finished" OR t."success" = false);
 
     SELECT v.*
-    INTO "jobId", "description", "tag", "userId", "userName", "submitTime", "status",
+    INTO "jobId", "description", "tag", "cookie", "userId", "userName", "submitTime", "status",
          "numTasks", "numTasksFinished", "startTime", "finishTime", "durationSeconds",
          "success", "numTasksSuccess", "finished", "completePct",
          "abortedById", "abortedBy", "abortTime"
