@@ -201,6 +201,7 @@ BEGIN
 			CONVERT(INT, [key]) AS [idx]
 			,JSON_VALUE([value], '$.cmd') AS [cmd]
 			,JSON_VALUE([value], '$.tag') AS [tag]
+			,JSON_VALUE([value], '$.cookie') AS [cookie]
 			,JSON_VALUE([value], '$.stdin') AS [stdin]
 			,JSON_VALUE([value], '$.envJSON') AS [envJSON]
 			FROM OPENJSON(@tasks)
@@ -218,7 +219,7 @@ BEGIN
 		@jobId AS [jobId]
 		,@numTasks + [idx] AS [index]
 		,[cmd]
-		,[tag]
+		,ISNULL([tag], [cookie]) AS [tag]
 		,[stdin]
 		,[envJSON]
 		FROM base

@@ -210,7 +210,7 @@ $$;
 
 -- -----------------------------------------------------------------------------
 -- pool_01.stp_job_append_tasks_page
---   p_tasks: JSON array of {cmd, tag?, stdin?, envJSON?}
+--   p_tasks: JSON array of {cmd, tag?, cookie?, stdin?, envJSON?}  (tag falls back to cookie)
 -- -----------------------------------------------------------------------------
 CREATE OR REPLACE PROCEDURE pool_01.stp_job_append_tasks_page
 (
@@ -262,7 +262,7 @@ BEGIN
          p_job_id                              AS "jobId"
         ,v_num_tasks + (t.ord - 1)::integer    AS "index"   -- OPENJSON [key] is 0-based
         ,t.elem ->> 'cmd'                      AS "cmd"
-        ,t.elem ->> 'tag'                      AS "tag"
+        ,COALESCE(t.elem ->> 'tag', t.elem ->> 'cookie') AS "tag"
         ,t.elem ->> 'stdin'                    AS "stdin"
         ,t.elem ->> 'envJSON'                  AS "envJSON"
         FROM json_array_elements(p_tasks::json) WITH ORDINALITY AS t(elem, ord)
