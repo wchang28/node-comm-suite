@@ -60,6 +60,7 @@ CREATE TABLE pool_01."GridJobs"
     "jobId"       bigint         GENERATED ALWAYS AS IDENTITY (START WITH 1 INCREMENT BY 1) NOT NULL,
     "description" varchar(250)   NULL,
     "tag"         varchar(250)   NULL,
+    "cookie"      varchar(250)   GENERATED ALWAYS AS ("tag") STORED,
     "userId"      varchar(100)   NOT NULL,
     "userName"    varchar(200)   NULL,
     "submitTime"  timestamp(3)   NOT NULL DEFAULT (LOCALTIMESTAMP),

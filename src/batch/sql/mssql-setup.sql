@@ -42,6 +42,7 @@ CREATE TABLE [pool_01].[GridJobs](
 	[jobId] [bigint] IDENTITY(1,1) NOT NULL,
 	[description] [varchar](250) NULL,
 	[tag] [varchar](250) NULL,
+	[cookie]  AS ([tag]),
 	[userId] [varchar](100) NOT NULL,
 	[userName] [varchar](200) NULL,
 	[submitTime] [datetime] NOT NULL,
