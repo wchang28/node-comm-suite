@@ -111,13 +111,13 @@ export class TaskLauncherApp extends EventEmitter implements INodeIdentitySource
     public mainDiskDrivePath: string | null;
     private _sseClient: Client;
     private _tasksTracker: TasksTracker;
-    private _systemLoadMonitoring: Pooling<SystemLoadingInfo>;
+    private _systemLoadMonitoring: Pooling<SystemLoadingInfo> | null = null;
     constructor(
         sseUrl: string,
         dbPool: IJobTaskExecDBPool,
-        systemLoadingLogger: ISystemLoadingLogger,
-        listenHost?: string | null,
-        listenPort?: number | null,
+        systemLoadingLogger: ISystemLoadingLogger | null,
+        listenHost: string,
+        listenPort: number,
         systemLoadPoolingIntervalMS?: number | null,
         reservedCPUs?: number | null,
         allocatedTaskSlots?: number | null,
@@ -126,7 +126,7 @@ export class TaskLauncherApp extends EventEmitter implements INodeIdentitySource
         super();
         this.listenHost = listenHost || "0.0.0.0";
         this.listenPort = listenPort || 8080;
-        this.systemLoadPoolingIntervalMS = systemLoadPoolingIntervalMS || 1000;
+        this.systemLoadPoolingIntervalMS = systemLoadPoolingIntervalMS || 3000;
         assert(sseUrl, `sseUrl must be defined`);
         assert(this.listenHost, `listenHost must be defined`);
         assert(this.listenPort > 0 && this.listenPort < 65536, `listenPort (${this.listenPort}) must be a valid port number between 1 and 65535`);
@@ -190,23 +190,27 @@ export class TaskLauncherApp extends EventEmitter implements INodeIdentitySource
 
         // system load monitoring initialization
         /////////////////////////////////////////////////////////////////////////////////
-        const systemLoadMonitoring = new Pooling<SystemLoadingInfo>(async () => {
-            const currentLoading = await this.getSystemLoading();
-            const sessionId = this.sessionId;
-            const hostname = this.hostname;
-            await systemLoadingLogger.log(sessionId, hostname, currentLoading);
-            return currentLoading;
-        }, this.systemLoadPoolingIntervalMS);
-        systemLoadMonitoring.on("callback-returned", (result, error) => {
-            if (error) {
-                const message = error_message(error);
-                this.safeEmit("system-load-monitor-error", new Error(message));
-            } else {
-                const info = result! as SystemLoadingInfo;
-                this.safeEmit("system-load-pooled", info);
-            }
-        });
-        this._systemLoadMonitoring = systemLoadMonitoring;
+        if (systemLoadingLogger != null) {
+            const systemLoadMonitoring = new Pooling<SystemLoadingInfo>(async () => {
+                const currentLoading = await this.getSystemLoading();
+                const sessionId = this.sessionId;
+                const hostname = this.hostname;
+                await systemLoadingLogger.log(sessionId, hostname, currentLoading);
+                return currentLoading;
+            }, this.systemLoadPoolingIntervalMS);
+            systemLoadMonitoring.on("callback-returned", (result, error) => {
+                if (error) {
+                    const message = error_message(error);
+                    this.safeEmit("system-load-monitor-error", new Error(message));
+                } else {
+                    const info = result! as SystemLoadingInfo;
+                    this.safeEmit("system-load-pooled", info);
+                }
+            });
+            this._systemLoadMonitoring = systemLoadMonitoring;
+        } else {
+            this._systemLoadMonitoring = null;
+        }
         /////////////////////////////////////////////////////////////////////////////////
         this.initExpressApp();  // initialize the express app and define routes
     }
@@ -644,7 +648,9 @@ export class TaskLauncherApp extends EventEmitter implements INodeIdentitySource
         if (this._server == null) {
             this._server = this._app.listen(this.listenPort, this.listenHost, () => {
                 this._sseClient.connect();  // connect to the SSE dispatcher server
-                this._systemLoadMonitoring.start(); // start monitoring system load
+                if (this._systemLoadMonitoring != null) {
+                    this._systemLoadMonitoring.start(); // start monitoring system load
+                }
                 this.safeEmit("started", `http://${this.listenHost}:${this.listenPort}`);
             });
         }
@@ -655,7 +661,9 @@ export class TaskLauncherApp extends EventEmitter implements INodeIdentitySource
             const server = this._server; // store reference to the server before stopping it
             this._stopping = true;
             this.safeEmit("stopping");
-            await this._systemLoadMonitoring.stop(); // stop monitoring system load 
+            if (this._systemLoadMonitoring != null) {
+                await this._systemLoadMonitoring.stop(); // stop monitoring system load 
+            }
             this._sseClient.close();    // close the SSE client connection
             const serverStopPromise = new Promise<void>((resolve) => {
                 server.closeAllConnections();

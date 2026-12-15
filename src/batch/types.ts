@@ -141,13 +141,7 @@ export interface KillJobProcessesResult {
 }
 
 export interface ISystemLoadingLogger {
-    log(sessionId: NodeSessionId, hostname: NodeName, currentLoading: SystemLoadingInfo): Promise<void>;
-    get(sessionIds: NodeSessionId[]): Promise<{sessionId: NodeSessionId, currentLoading: SystemLoadingInfo}[]>;
-}
-
-export interface SystemLoadingMonitorConfig {
-    baseUrl: string;
-    poolingIntervalMS: number;
+    log(sessionId: NodeSessionId, hostname: NodeName, currentLoading: SystemLoadingInfo): Promise<void>
 }
 
 export type UserRole = "admin" | "user";

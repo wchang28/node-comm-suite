@@ -56,8 +56,10 @@ Thumbs.db
 
 sensitive/
 test-data/
-db-configs*.json
 counter*.json
 route-map*.json
 static-tokens*.json
 stderr*.log
+task-launcher-config*.json
+task-launcher-config*.json
+dispatcher-config*.json

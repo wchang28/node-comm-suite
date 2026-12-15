@@ -1,19 +1,56 @@
 import { TaskLauncherApp } from "./task-launcher-app.js";
 import { createDBPool } from "./db-pools.js";
-import { DBConfigsFile, toDBConfig } from "../../db-types.js";
+import type { AppConfig, DispatcherConfig, TaskSlotsConfig, WebServerConfig } from "./app-config.js";
 import { RequestBasedSystemLoadingLogger } from "../request-based-system-loading-logger.js";
 import fs from 'node:fs';
+import { ISystemLoadingLogger } from "../types.js";
 
-// DB settings come from a JSON file (default ./db-configs.json, override with DB_CONFIGS_PATH)
-const dbConfigsPath = process.env.DB_CONFIGS_PATH ?? "db-configs.json";
-const dbConfig = toDBConfig(JSON.parse(fs.readFileSync(dbConfigsPath, "utf8")) as DBConfigsFile);
-console.log(`Using DB type: ${dbConfig.type}, schema: ${dbConfig.schema} (from ${dbConfigsPath})`);
-const dbPool = createDBPool(dbConfig.type, dbConfig.connectConfig, dbConfig.schema);
+// DB settings come from a JSON file (default ./task-launcher-config.json, override with env var. CONFIG_FILE_PATH)
+const configFilePath = process.env.CONFIG_FILE_PATH ?? "task-launcher-config.json";
+const appConfig = JSON.parse(fs.readFileSync(configFilePath, "utf8")) as AppConfig;
+const dbConfig = appConfig.dbConfig;
+if (!dbConfig) {
+    throw new Error("DB config is missing in the app config file.");
+}
+console.log(`Using DB type: ${dbConfig.type}, schema: ${dbConfig.schema}`);
+const dbPool = createDBPool(dbConfig.type, dbConfig.poolConfig, dbConfig.schema);
 
-const systemLoadPoolingIntervalMS = 1000; // TODO: read from env vars or config file
-const systemLoadingLogger = new RequestBasedSystemLoadingLogger("http://127.0.0.1:80/system-loading-logger");
+const DEFAULT_DISPATCHER_CONFIG: DispatcherConfig = { sseUrl: "http://127.0.0.1:8080/task-launcher/events" };
+const dispatcherConfig = appConfig.dispatcherConfig ?? DEFAULT_DISPATCHER_CONFIG;
 
-const app = new TaskLauncherApp("http://127.0.0.1:8080/task-launcher/events", dbPool, systemLoadingLogger, "0.0.0.0", 3000, systemLoadPoolingIntervalMS, 2);
+const DEFAULT_TASK_SLOTS_CONFIG: TaskSlotsConfig = { reservedCPUs: 2, allocatedTaskSlots: null };
+const taskSlotsConfig = appConfig.taskSlotConfig ?? DEFAULT_TASK_SLOTS_CONFIG;
+
+const DEFAULT_LISTEN_PORT: number = 3000;
+const DEFAULT_LISTEN_HOST: string = "0.0.0.0";
+const DEFAULT_WEB_SERVER_CONFIG: WebServerConfig = { listenPort: DEFAULT_LISTEN_PORT, listenHost: DEFAULT_LISTEN_HOST };
+const webServerConfig = appConfig.webServerConfig ?? DEFAULT_WEB_SERVER_CONFIG;
+
+const DEFAULT_HOST_CONFIG = { mainDiskDrivePath: "/mnt/c" };
+const hostConfig = appConfig.hostConfig ?? DEFAULT_HOST_CONFIG;
+
+const systemLoadingMonitorConfig = appConfig.systemLoadingMonitorConfig ?? null;
+const systemLoadPoolingIntervalMS = (systemLoadingMonitorConfig ? systemLoadingMonitorConfig.poolingIntervalMS ?? 3000 : 3000);
+
+const systemLoadingLogger: ISystemLoadingLogger | null = (systemLoadingMonitorConfig != null && systemLoadingMonitorConfig.url
+    ? new RequestBasedSystemLoadingLogger(systemLoadingMonitorConfig.url, systemLoadingMonitorConfig.bearerToken ?? null)
+    : null
+);
+
+const LISTEN_HOST = webServerConfig.listenHost ?? DEFAULT_LISTEN_HOST;
+const PORT = webServerConfig.listenPort ?? DEFAULT_LISTEN_PORT;
+
+const app = new TaskLauncherApp(
+    dispatcherConfig.sseUrl,
+    dbPool,
+    systemLoadingLogger,
+    LISTEN_HOST,
+    PORT,
+    systemLoadPoolingIntervalMS,
+    taskSlotsConfig.reservedCPUs,
+    taskSlotsConfig.allocatedTaskSlots,
+    hostConfig.mainDiskDrivePath
+);
 app.on("started", (listenAddr) => {
     console.log(`app is listening on ${listenAddr}`);
     console.log(`app health url: ${listenAddr}/health`);

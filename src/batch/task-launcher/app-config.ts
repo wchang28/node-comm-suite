@@ -1,17 +1,26 @@
-import {SystemLoadingMonitorConfig} from "../types.js";
+import {SystemLoadingMonitorConfig, WebServerConfig} from "../configs.js";
 import {DBConfig} from "../../db-types.js";
 
-export interface CPUConfig {
+export interface DispatcherConfig {
+    sseUrl: string;
+}
+
+export interface TaskSlotsConfig {
     reservedCPUs?: number | null;
-    availableCPUs?: number | null;
+    allocatedTaskSlots?: number | null;
+}
+
+export interface HostConfig {
+    mainDiskDrivePath?: string | null;
 }
 
 export interface AppConfig {
-    dispatcherSSEUrl: string;
-    cpuConfig?: CPUConfig;
     dbConfig: DBConfig;
-    listenHost?: string | null;
-    listenPort?: number | null;
-    systemLoadingMonitorConfig: SystemLoadingMonitorConfig;
-    mainDiskDrivePath?: string | null;
+    dispatcherConfig?: DispatcherConfig;
+    taskSlotConfig?: TaskSlotsConfig;
+    webServerConfig?: WebServerConfig;
+    hostConfig?: HostConfig;
+    systemLoadingMonitorConfig?: SystemLoadingMonitorConfig;
 }
+
+export { SystemLoadingMonitorConfig, WebServerConfig };

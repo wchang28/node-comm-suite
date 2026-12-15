@@ -4,7 +4,7 @@ import helmet from 'helmet';
 import {ConnectionManager as RequestConnectionManager} from '../../sse-request/connection-manager.js';
 import {Dispatcher} from "./dispatcher.js";
 import { JobId, NodeId } from "../types.js";
-import { DBConfigsFile, toDBConfig } from "../../db-types.js";
+import type { AppConfig, WebServerConfig } from "./app-config.js";
 import fs from 'node:fs';
 import { createPoolDataPlaneDBPool } from "./db-pools.js";
 import { RequestGetSet } from "./request-get-set.js";
@@ -16,20 +16,27 @@ import { MostRecentJobsMonitor } from './most-recent-jobs-monitor.js';
 import { ClientConnectionsMonitor } from './client-connections-monitor.js';
 import { authorizationToUserLookupFactory } from './auth-to-user-lookup-factory.js';
 
-const PORT: number = (process.env.PORT ? parseInt(process.env.PORT) : 8080);
-const LISTEN_HOST: string = process.env.LISTEN_HOST || '0.0.0.0';
+// DB settings come from a JSON file (default ./task-launcher-config.json, override with env var. CONFIG_FILE_PATH)
+const configFilePath = process.env.CONFIG_FILE_PATH ?? "dispatcher-config.json";
+const appConfig = JSON.parse(fs.readFileSync(configFilePath, "utf8")) as AppConfig;
+const dbConfig = appConfig.dbConfig;
+if (!dbConfig) {
+    throw new Error("DB config is missing in the app config file.");
+}
+console.log(`Using DB type: ${dbConfig.type}, schema: ${dbConfig.schema}`);
+const poolDataPlaneDBPool = createPoolDataPlaneDBPool(dbConfig.type, dbConfig.poolConfig, dbConfig.schema);
 
-const AUTH_TO_USER_LOOKUP_URN = process.env.AUTH_TO_USER_LOOKUP_URN || '';
+const DEFAULT_LISTEN_PORT: number = 8080;
+const DEFAULT_LISTEN_HOST: string = "0.0.0.0";
+const DEFAULT_WEB_SERVER_CONFIG: WebServerConfig = { listenPort: DEFAULT_LISTEN_PORT, listenHost: DEFAULT_LISTEN_HOST };
+const webServerConfig = appConfig.webServerConfig ?? DEFAULT_WEB_SERVER_CONFIG;
+
+const AUTH_TO_USER_LOOKUP_URN = appConfig.authConfig?.userLookupUrn ?? '';
 if (!AUTH_TO_USER_LOOKUP_URN) {
-    throw new Error("Missing AUTH_TO_USER_LOOKUP_URN environment variable");
+    throw new Error("AUTH_TO_USER_LOOKUP_URN is empty");
 }
 console.log(`Using AUTH_TO_USER_LOOKUP_URN: ${AUTH_TO_USER_LOOKUP_URN}`);
 
-// DB settings come from a JSON file (default ./db-configs.json, override with DB_CONFIGS_PATH)
-const dbConfigsPath = process.env.DB_CONFIGS_PATH ?? "db-configs.json";
-const dbConfig = toDBConfig(JSON.parse(fs.readFileSync(dbConfigsPath, "utf8")) as DBConfigsFile);
-console.log(`Using DB type: ${dbConfig.type}, schema: ${dbConfig.schema} (from ${dbConfigsPath})`);
-const poolDataPlaneDBPool = createPoolDataPlaneDBPool(dbConfig.type, dbConfig.connectConfig, dbConfig.schema);
 
 const DEFAULT_MOST_RECENT_JOBS_LIMIT: number = 300;
 
@@ -257,6 +264,9 @@ clientConnectionsRouter.get("/", (req: Request, res: Response) => {
 connectionsEventsConnector.setupExpressRouter(clientConnectionsRouter, "/events");
 
 app.use('/job', jobRouter);
+
+const LISTEN_HOST = webServerConfig.listenHost ?? DEFAULT_LISTEN_HOST;
+const PORT = webServerConfig.listenPort ?? DEFAULT_LISTEN_PORT;
 
 // Start server
 const server = app.listen(PORT, LISTEN_HOST, () => {
