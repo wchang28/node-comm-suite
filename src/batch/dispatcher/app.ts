@@ -3,7 +3,7 @@ import morgan from 'morgan';
 import helmet from 'helmet';
 import {ConnectionManager as RequestConnectionManager} from '../../sse-request/connection-manager.js';
 import {Dispatcher} from "./dispatcher.js";
-import type { AppConfig, WebServerConfig, JobKillConfig, MostRecentJobsConfig } from "./app-config.js";
+import type { AppConfig, WebServerConfig, JobKillConfig, MostRecentJobsConfig, DispatchMonitorConfig, RequestConnectionConfig } from "./app-config.js";
 import fs from 'node:fs';
 import { createPoolDataPlaneDBPool } from "./db-pools.js";
 import { RequestGetSet } from "./request-get-set.js";
@@ -25,17 +25,39 @@ if (!dbConfig) {
 console.log(`Using DB type: ${dbConfig.type}, schema: ${dbConfig.schema}`);
 const poolDataPlaneDBPool = createPoolDataPlaneDBPool(dbConfig.type, dbConfig.poolConfig, dbConfig.schema);
 
+// web server configuration defaults and initialization
+///////////////////////////////////////////////////////////////////////////////////////////////////////
 const DEFAULT_LISTEN_PORT: number = 8080;
 const DEFAULT_LISTEN_HOST: string = "0.0.0.0";
 const DEFAULT_WEB_SERVER_CONFIG: WebServerConfig = { listenPort: DEFAULT_LISTEN_PORT, listenHost: DEFAULT_LISTEN_HOST };
 const webServerConfig = appConfig.webServerConfig ?? DEFAULT_WEB_SERVER_CONFIG;
+const LISTEN_HOST = webServerConfig.listenHost ?? DEFAULT_LISTEN_HOST;
+const PORT = webServerConfig.listenPort ?? DEFAULT_LISTEN_PORT;
+///////////////////////////////////////////////////////////////////////////////////////////////////////
 
+// authorization to user lookup configuration defaults and initialization
+///////////////////////////////////////////////////////////////////////////////////////////////////////
 const AUTH_TO_USER_LOOKUP_URN = appConfig.authConfig?.userLookupUrn ?? '';
 if (!AUTH_TO_USER_LOOKUP_URN) {
     throw new Error("AUTH_TO_USER_LOOKUP_URN is empty");
 }
 console.log(`Using AUTH_TO_USER_LOOKUP_URN: ${AUTH_TO_USER_LOOKUP_URN}`);
+///////////////////////////////////////////////////////////////////////////////////////////////////////
 
+// request-based SSE connection configuration defaults and initialization
+///////////////////////////////////////////////////////////////////////////////////////////////////////
+const DEFAULT_PING_INTERVAL_MS: number = 30000;
+const DEFAULT_REQUEST_TIMEOUT_MS: number = 30000;
+const requestConnectionConfig: RequestConnectionConfig = appConfig.requestConnectionConfig ?? {
+    pingIntervalMS: DEFAULT_PING_INTERVAL_MS,
+    requestTimeoutMS: DEFAULT_REQUEST_TIMEOUT_MS
+};
+const reqConnPingIntervalMS = requestConnectionConfig.pingIntervalMS ?? DEFAULT_PING_INTERVAL_MS;
+const reqConnRequestTimeoutMS = requestConnectionConfig.requestTimeoutMS ?? DEFAULT_REQUEST_TIMEOUT_MS;
+///////////////////////////////////////////////////////////////////////////////////////////////////////
+
+// job kill configuration defaults and initialization
+///////////////////////////////////////////////////////////////////////////////////////////////////////
 const DEFAULT_JOB_KILL_RETRIES: number = 2;
 const DEFAULT_JOB_KILL_TRY_INTERVAL_MS: number = 2000;
 const jobKillConfig: JobKillConfig = appConfig.jobKillConfig ?? {
@@ -44,7 +66,10 @@ const jobKillConfig: JobKillConfig = appConfig.jobKillConfig ?? {
 };
 const jobKillRetries = jobKillConfig.retries ?? DEFAULT_JOB_KILL_RETRIES;
 const jobKillTryIntervalMS = jobKillConfig.tryIntervalMS ?? DEFAULT_JOB_KILL_TRY_INTERVAL_MS;
+///////////////////////////////////////////////////////////////////////////////////////////////////////
 
+// most recent jobs configuration defaults and initialization
+///////////////////////////////////////////////////////////////////////////////////////////////////////
 const DEFAULT_MOST_RECENT_JOBS_LIMIT: number = 300;
 const DEFAULT_MOST_RECENT_JOBS_POOLING_INTERVAL_MS: number = 500; // 0.5 seconds
 const mostRecentJobsConfig: MostRecentJobsConfig = appConfig.mostRecentJobsConfig ?? {
@@ -53,6 +78,16 @@ const mostRecentJobsConfig: MostRecentJobsConfig = appConfig.mostRecentJobsConfi
 };
 const mostRecentJobsLimit = mostRecentJobsConfig.limit ?? DEFAULT_MOST_RECENT_JOBS_LIMIT;
 const mostRecentJobsPoolingIntervalMS = mostRecentJobsConfig.poolingIntervalMS ?? DEFAULT_MOST_RECENT_JOBS_POOLING_INTERVAL_MS;
+///////////////////////////////////////////////////////////////////////////////////////////////////////
+
+// Dispatch monitor configuration defaults and initialization
+///////////////////////////////////////////////////////////////////////////////////////////////////////
+const DEFAULT_DISPATCH_MONITOR_THROTTLE_INTERVAL_MS: number = 1000; // 1 second
+const dispatchMonitorConfig: DispatchMonitorConfig = appConfig.dispatchMonitorConfig ?? {
+    throttleIntervalMS: DEFAULT_DISPATCH_MONITOR_THROTTLE_INTERVAL_MS
+};
+const dispatchMonitorThrottleIntervalMS = dispatchMonitorConfig.throttleIntervalMS ?? DEFAULT_DISPATCH_MONITOR_THROTTLE_INTERVAL_MS;   
+///////////////////////////////////////////////////////////////////////////////////////////////////////
 
 const app = express();
 app.disable('x-powered-by');
@@ -73,11 +108,8 @@ app.get('/health', (req: Request, res: Response) => {
     });
 });
 
-const PING_INTERVAL_MS: number = 30000; // 30 seconds
-const REQUEST_TIMEOUT_MS: number = 30000; // 30 seconds
-
 // SSE connector for all task launcher nodes
-const nodesConnectionManager = new RequestConnectionManager(PING_INTERVAL_MS, REQUEST_TIMEOUT_MS);
+const nodesConnectionManager = new RequestConnectionManager(reqConnPingIntervalMS, reqConnRequestTimeoutMS);
 
 // the local dispatcher
 const dispatcher = new Dispatcher(nodesConnectionManager, jobKillRetries, jobKillTryIntervalMS);
@@ -122,11 +154,11 @@ app.use('/task-launcher', taskLauncherRouter);
 nodesConnectionManager.setupExpressRouter(taskLauncherRouter, "/events");
 
 // connector for dispatcher events
-const dispatcherEventsConnector = new RequestConnectionManager(PING_INTERVAL_MS, REQUEST_TIMEOUT_MS);
+const dispatcherEventsConnector = new RequestConnectionManager(reqConnPingIntervalMS, reqConnRequestTimeoutMS);
 // connector for most recent jobs events
-const recentJobsEventsConnector = new RequestConnectionManager(PING_INTERVAL_MS, REQUEST_TIMEOUT_MS);
+const recentJobsEventsConnector = new RequestConnectionManager(reqConnPingIntervalMS, reqConnRequestTimeoutMS);
 // connector for client connections events
-const connectionsEventsConnector = new RequestConnectionManager(PING_INTERVAL_MS, REQUEST_TIMEOUT_MS);
+const connectionsEventsConnector = new RequestConnectionManager(reqConnPingIntervalMS, reqConnRequestTimeoutMS);
 
 // client connections monitor monitoring all SSE client connections to this server
 const clientConnectionsMonitor = new ClientConnectionsMonitor(
@@ -140,7 +172,7 @@ clientConnectionsMonitor.on("change", () => {
 });
 
 // dispatch monitor (throttled) monitoring the dispatcher
-const dispatchMonitor = new DispatchMonitor(dispatcher, 1000);
+const dispatchMonitor = new DispatchMonitor(dispatcher, dispatchMonitorThrottleIntervalMS);
 dispatchMonitor.on("queue-change", (data) => {
     dispatcherEventsConnector.broadcastNotification("queue-change", data);
 }).on("nodes-change", (data) => {
@@ -241,10 +273,8 @@ clientConnectionsRouter.get("/", (req: Request, res: Response) => {
 // SSE endpoint for connections monitor: /client-connections/events
 connectionsEventsConnector.setupExpressRouter(clientConnectionsRouter, "/events");
 
+// route /job
 app.use('/job', jobRouter);
-
-const LISTEN_HOST = webServerConfig.listenHost ?? DEFAULT_LISTEN_HOST;
-const PORT = webServerConfig.listenPort ?? DEFAULT_LISTEN_PORT;
 
 // Start server
 const server = app.listen(PORT, LISTEN_HOST, () => {
