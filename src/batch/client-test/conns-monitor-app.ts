@@ -23,3 +23,18 @@ client.on("ready", () => {
 }).on("ping", (timestamp) => {
     console.log("Ping received at:", timestamp);
 }).connect();
+
+for (const sig of ['SIGTERM', 'SIGINT'] as const) {
+    process.once(sig, () => {
+        console.log(`${sig} received, shutting down...`);
+        const promise = new Promise<void>((resolve) => {
+            client.close();
+            resolve();
+        });
+        promise.then(() => {
+            console.log(`Shutdown complete.`);
+            process.exit(0);
+        });
+        setTimeout(() => process.exit(1), 10_000).unref();
+    });
+}
