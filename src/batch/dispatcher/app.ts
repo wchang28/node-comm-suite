@@ -3,7 +3,15 @@ import morgan from 'morgan';
 import helmet from 'helmet';
 import {ConnectionManager as RequestConnectionManager} from '../../sse-request/connection-manager.js';
 import {Dispatcher} from "./dispatcher.js";
-import type { AppConfig, WebServerConfig, JobKillConfig, MostRecentJobsConfig, DispatchMonitorConfig, RequestConnectionConfig } from "./app-config.js";
+import type {
+    AppConfig,
+    WebServerConfig,
+    JobKillConfig,
+    MostRecentJobsConfig,
+    DispatchMonitorConfig,
+    RequestConnectionConfig,
+    NodesSystemLoadConfig
+} from "./app-config.js";
 import fs from 'node:fs';
 import { createPoolDataPlaneDBPool } from "./db-pools.js";
 import { RequestGetSet } from "./request-get-set.js";
@@ -89,6 +97,15 @@ const dispatchMonitorConfig: DispatchMonitorConfig = appConfig.dispatchMonitorCo
 const dispatchMonitorThrottleIntervalMS = dispatchMonitorConfig.throttleIntervalMS ?? DEFAULT_DISPATCH_MONITOR_THROTTLE_INTERVAL_MS;   
 ///////////////////////////////////////////////////////////////////////////////////////////////////////
 
+// Nodes system load configuration defaults and initialization
+///////////////////////////////////////////////////////////////////////////////////////////////////////
+const DEFAULT_NODES_SYSTEM_LOAD_POOLING_INTERVAL_MS: number = 30000;
+const nodesSystemLoadConfig: NodesSystemLoadConfig = appConfig.nodesSystemLoadConfig ?? {
+    poolingIntervalMS: DEFAULT_NODES_SYSTEM_LOAD_POOLING_INTERVAL_MS
+};
+const nodesSystemLoadPoolingIntervalMS = nodesSystemLoadConfig.poolingIntervalMS ?? DEFAULT_NODES_SYSTEM_LOAD_POOLING_INTERVAL_MS;
+///////////////////////////////////////////////////////////////////////////////////////////////////////
+
 const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', true);
@@ -111,8 +128,13 @@ app.get('/health', (req: Request, res: Response) => {
 // SSE connector for all task launcher nodes
 const nodesConnectionManager = new RequestConnectionManager(reqConnPingIntervalMS, reqConnRequestTimeoutMS);
 
-// the local task dispatcher
-const dispatcher = new Dispatcher(nodesConnectionManager, jobKillRetries, jobKillTryIntervalMS, 30000);
+// instantiate a local task dispatcher
+const dispatcher = new Dispatcher(
+    nodesConnectionManager,
+    jobKillRetries,
+    jobKillTryIntervalMS,
+    nodesSystemLoadPoolingIntervalMS
+);
 dispatcher.on("dispatching", (sessionId) => {
     console.log(`Dispatcher <<dispatching>>: sessionId=${sessionId}`);
 }).on("dispatch-completed", (dispatchSession) => {

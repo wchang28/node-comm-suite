@@ -24,6 +24,10 @@ export interface DispatchMonitorConfig {
     throttleIntervalMS?: number | null; // Throttle interval for dispatch monitor in milliseconds
 }
 
+export interface NodesSystemLoadConfig {
+    poolingIntervalMS?: number | null; // Interval for pooling nodes system load in milliseconds
+}
+
 // Application configuration interface
 export interface AppConfig {
     dbConfig: DBConfig;
@@ -32,6 +36,7 @@ export interface AppConfig {
     jobKillConfig?: JobKillConfig;
     mostRecentJobsConfig?: MostRecentJobsConfig;
     dispatchMonitorConfig?: DispatchMonitorConfig;
+    nodesSystemLoadConfig?: NodesSystemLoadConfig;
     webServerConfig?: WebServerConfig;
 }
 
