@@ -1,5 +1,5 @@
-import { DBConfig } from "../../db-types.js";
-import { WebServerConfig } from "../configs.js";
+import type { DBConfig } from "../../db-types.js";
+import type { WebServerConfig } from "../configs.js";
 
 export interface AuthConfig {
     userLookupUrn: string;  // URN for looking up users based on authorization information

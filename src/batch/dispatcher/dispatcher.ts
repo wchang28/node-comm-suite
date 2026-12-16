@@ -52,7 +52,12 @@ export class Dispatcher extends EventEmitter {
     private _currentDispatchSession: DispatchSession | null = null;
     private _nodesJobKiller: NodesJobKiller;
     private _nodesSystemLoadPooling: Pooling<void>;
-    constructor(connectionManager: ConnectionManager, jobKillRetries: number = 2, jobKillTryIntervalMS: number = 2000) {
+    constructor(
+        connectionManager: ConnectionManager,
+        jobKillRetries: number = 2,
+        jobKillTryIntervalMS: number = 2000,
+        nodesSystemLoadPoolingIntervalMS: number = 30000
+    ) {
         super();
         connectionManager.on("connected", async (connection) => {
             try {
@@ -104,7 +109,7 @@ export class Dispatcher extends EventEmitter {
         this._nodesJobKiller = jobKiller;
         this._nodesSystemLoadPooling = new Pooling<void>(async () => {
             await this._nodesTracker.updateNodesSystemLoading();
-        }, 30000);  // update system loading every 30 seconds
+        }, nodesSystemLoadPoolingIntervalMS);
     }
     get state(): DispatcherState {
         return this._state;
