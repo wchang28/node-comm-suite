@@ -62,6 +62,7 @@ app.on("started", (listenAddr) => {
     console.log(`Client state changed: ${newState}`);
 }).on("client-ready", () => {
     console.log(`Client is <<ready>>. Connection ID: ${app.connId}`);
+    console.log(`allocatedTaskSlots=${app.allocatedTaskSlots}`);
 }).on("connection-id-change", (oldConnId, newConnId) => {
     console.log(`<<connection-id-change>>. ${oldConnId} ==> ${newConnId}`);
 }).on("connection-id", (connId) => {

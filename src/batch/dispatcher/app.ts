@@ -111,8 +111,8 @@ app.get('/health', (req: Request, res: Response) => {
 // SSE connector for all task launcher nodes
 const nodesConnectionManager = new RequestConnectionManager(reqConnPingIntervalMS, reqConnRequestTimeoutMS);
 
-// the local dispatcher
-const dispatcher = new Dispatcher(nodesConnectionManager, jobKillRetries, jobKillTryIntervalMS);
+// the local task dispatcher
+const dispatcher = new Dispatcher(nodesConnectionManager, jobKillRetries, jobKillTryIntervalMS, 30000);
 dispatcher.on("dispatching", (sessionId) => {
     console.log(`Dispatcher <<dispatching>>: sessionId=${sessionId}`);
 }).on("dispatch-completed", (dispatchSession) => {
@@ -251,6 +251,7 @@ app.get("/time-epoch", (req: Request, res: Response) => {
     res.json({ time: new Date().getTime() });
 });
 
+// route /dispatcher
 app.use('/dispatcher', dispatcherRouter);
 // SSE endpoint for dispatcher monitor: /dispatcher/events
 dispatcherEventsConnector.setupExpressRouter(dispatcherRouter, "/events");
