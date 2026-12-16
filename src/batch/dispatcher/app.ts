@@ -266,12 +266,12 @@ app.get("/me", (req: Request, res: Response) => {
     res.json(user);
 });
 
-app.get("/current-time", (req: Request, res: Response) => {
+app.get("/time-iso", (req: Request, res: Response) => {
     res.json({ time: new Date().toISOString() });
 });
 
 app.get("/time", (req: Request, res: Response) => {
-    res.json(new Date().getTime());
+    res.json({ time: new Date().getTime() });
 });
 
 app.use('/dispatcher', dispatcherRouter);
