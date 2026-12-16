@@ -3,14 +3,13 @@ import morgan from 'morgan';
 import helmet from 'helmet';
 import {ConnectionManager as RequestConnectionManager} from '../../sse-request/connection-manager.js';
 import {Dispatcher} from "./dispatcher.js";
-import { JobId, NodeId } from "../types.js";
 import type { AppConfig, WebServerConfig, JobKillConfig, MostRecentJobsConfig } from "./app-config.js";
 import fs from 'node:fs';
 import { createPoolDataPlaneDBPool } from "./db-pools.js";
 import { RequestGetSet } from "./request-get-set.js";
 import { router as dispatcherRouter } from './dispatcher/index.js';
 import { router as jobRouter } from './job/index.js';
-import { IDispatcherAbstraction } from './types.js';
+import { LocalDispatcherAbstraction } from './local-dispatcher-abstraction.js';
 import { DispatchMonitor } from './dispatch-monitor.js';
 import { MostRecentJobsMonitor } from './most-recent-jobs-monitor.js';
 import { ClientConnectionsMonitor } from './client-connections-monitor.js';
@@ -171,6 +170,7 @@ mostRecentJobsMonitor
     console.log("MostRecentJobsMonitor <<stopped>>");
 }).start();
 
+/*
 class LocalDispatcherAbstraction implements IDispatcherAbstraction {
     constructor(private readonly _dispatcher: Dispatcher) {
     }
@@ -223,6 +223,7 @@ class LocalDispatcherAbstraction implements IDispatcherAbstraction {
         return this._dispatcher.toJSON();
     }
 }
+*/
 
 const authToUserLookup = authorizationToUserLookupFactory(AUTH_TO_USER_LOOKUP_URN);
 
@@ -263,6 +264,14 @@ app.use(authorizationMiddleware, (req: Request, res: Response, next: NextFunctio
 app.get("/me", (req: Request, res: Response) => {
     const {user} = new RequestGetSet(req);
     res.json(user);
+});
+
+app.get("/current-time", (req: Request, res: Response) => {
+    res.json({ time: new Date().toISOString() });
+});
+
+app.get("/time", (req: Request, res: Response) => {
+    res.json(new Date().getTime());
 });
 
 app.use('/dispatcher', dispatcherRouter);
