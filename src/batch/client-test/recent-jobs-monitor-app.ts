@@ -1,9 +1,12 @@
 import {Client} from "../../sse-request/client.js";
 import {Job} from "../types.js";
 
+const ACCESS_TOKEN = process.env.ACCESS_TOKEN || null;
 const EVENT_URL = process.env.EVENT_URL || "http://localhost:8080/recent-jobs/events";
 
-const client = new Client(EVENT_URL);
+console.log("ACCESS_TOKEN:", ACCESS_TOKEN);
+
+const client = new Client(EVENT_URL, ACCESS_TOKEN);
 client.on("ready", () => {
     console.log("Client is ready");
 }).on("connection-id", (connId) => {

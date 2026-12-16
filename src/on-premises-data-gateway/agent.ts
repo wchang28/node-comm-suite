@@ -155,7 +155,7 @@ async function requestProcessor(request: RequestContent) {
     }
 }
 
-const sseClient = new Client(`${PROXY_SERVER_BASE_URL}/agent/events`, requestProcessor);
+const sseClient = new Client(`${PROXY_SERVER_BASE_URL}/agent/events`, null, requestProcessor);
 
 sseClient.on("state-change", (newState) => {
     console.log(`Client state changed: ${newState}`);

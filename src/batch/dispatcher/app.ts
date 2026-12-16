@@ -4,7 +4,7 @@ import helmet from 'helmet';
 import {ConnectionManager as RequestConnectionManager} from '../../sse-request/connection-manager.js';
 import {Dispatcher} from "./dispatcher.js";
 import { JobId, NodeId } from "../types.js";
-import type { AppConfig, WebServerConfig } from "./app-config.js";
+import type { AppConfig, WebServerConfig, JobKillConfig, MostRecentJobsConfig } from "./app-config.js";
 import fs from 'node:fs';
 import { createPoolDataPlaneDBPool } from "./db-pools.js";
 import { RequestGetSet } from "./request-get-set.js";
@@ -37,8 +37,23 @@ if (!AUTH_TO_USER_LOOKUP_URN) {
 }
 console.log(`Using AUTH_TO_USER_LOOKUP_URN: ${AUTH_TO_USER_LOOKUP_URN}`);
 
+const DEFAULT_JOB_KILL_RETRIES: number = 2;
+const DEFAULT_JOB_KILL_TRY_INTERVAL_MS: number = 2000;
+const jobKillConfig: JobKillConfig = appConfig.jobKillConfig ?? {
+    retries: DEFAULT_JOB_KILL_RETRIES,
+    tryIntervalMS: DEFAULT_JOB_KILL_TRY_INTERVAL_MS
+};
+const jobKillRetries = jobKillConfig.retries ?? DEFAULT_JOB_KILL_RETRIES;
+const jobKillTryIntervalMS = jobKillConfig.tryIntervalMS ?? DEFAULT_JOB_KILL_TRY_INTERVAL_MS;
 
 const DEFAULT_MOST_RECENT_JOBS_LIMIT: number = 300;
+const DEFAULT_MOST_RECENT_JOBS_POOLING_INTERVAL_MS: number = 500; // 0.5 seconds
+const mostRecentJobsConfig: MostRecentJobsConfig = appConfig.mostRecentJobsConfig ?? {
+    limit: DEFAULT_MOST_RECENT_JOBS_LIMIT,
+    poolingIntervalMS: DEFAULT_MOST_RECENT_JOBS_POOLING_INTERVAL_MS
+};
+const mostRecentJobsLimit = mostRecentJobsConfig.limit ?? DEFAULT_MOST_RECENT_JOBS_LIMIT;
+const mostRecentJobsPoolingIntervalMS = mostRecentJobsConfig.poolingIntervalMS ?? DEFAULT_MOST_RECENT_JOBS_POOLING_INTERVAL_MS;
 
 const app = express();
 app.disable('x-powered-by');
@@ -62,11 +77,11 @@ app.get('/health', (req: Request, res: Response) => {
 const PING_INTERVAL_MS: number = 30000; // 30 seconds
 const REQUEST_TIMEOUT_MS: number = 30000; // 30 seconds
 
+// SSE connector for all task launcher nodes
 const nodesConnectionManager = new RequestConnectionManager(PING_INTERVAL_MS, REQUEST_TIMEOUT_MS);
 
-const JOB_KILL_RETRIES = 2;
-const dispatcher = new Dispatcher(nodesConnectionManager, JOB_KILL_RETRIES);
-
+// the local dispatcher
+const dispatcher = new Dispatcher(nodesConnectionManager, jobKillRetries, jobKillTryIntervalMS);
 dispatcher.on("dispatching", (sessionId) => {
     console.log(`Dispatcher <<dispatching>>: sessionId=${sessionId}`);
 }).on("dispatch-completed", (dispatchSession) => {
@@ -101,15 +116,20 @@ dispatcher.on("dispatching", (sessionId) => {
     console.log(`<<job-kill-error>>: jobId=${jobId}, error=${error}`);
 }).start();
 
+// route /task-launcher
 const taskLauncherRouter = express.Router();
 app.use('/task-launcher', taskLauncherRouter);
 // SSE endpoint for task launcher: /task-launcher/events
 nodesConnectionManager.setupExpressRouter(taskLauncherRouter, "/events");
 
+// connector for dispatcher events
 const dispatcherEventsConnector = new RequestConnectionManager(PING_INTERVAL_MS, REQUEST_TIMEOUT_MS);
+// connector for most recent jobs events
 const recentJobsEventsConnector = new RequestConnectionManager(PING_INTERVAL_MS, REQUEST_TIMEOUT_MS);
+// connector for client connections events
 const connectionsEventsConnector = new RequestConnectionManager(PING_INTERVAL_MS, REQUEST_TIMEOUT_MS);
 
+// client connections monitor monitoring all SSE client connections to this server
 const clientConnectionsMonitor = new ClientConnectionsMonitor(
     dispatcherEventsConnector,
     recentJobsEventsConnector,
@@ -120,6 +140,7 @@ clientConnectionsMonitor.on("change", () => {
     connectionsEventsConnector.broadcastNotification("change", clientConnectionsMonitor.toJSON());
 });
 
+// dispatch monitor (throttled) monitoring the dispatcher
 const dispatchMonitor = new DispatchMonitor(dispatcher, 1000);
 dispatchMonitor.on("queue-change", (data) => {
     dispatcherEventsConnector.broadcastNotification("queue-change", data);
@@ -137,7 +158,8 @@ dispatchMonitor.on("queue-change", (data) => {
     console.log("DispatchMonitor <<stopped>>");
 }).start();
 
-const mostRecentJobsMonitor = new MostRecentJobsMonitor(poolDataPlaneDBPool, DEFAULT_MOST_RECENT_JOBS_LIMIT, 500);
+// most recent jobs monitor monitoring the most recent submitted jobs
+const mostRecentJobsMonitor = new MostRecentJobsMonitor(poolDataPlaneDBPool, mostRecentJobsLimit, mostRecentJobsPoolingIntervalMS);
 mostRecentJobsMonitor
 .on("change", () => {
     recentJobsEventsConnector.broadcastNotification("change", mostRecentJobsMonitor.toJSON());
@@ -150,7 +172,7 @@ mostRecentJobsMonitor
 }).start();
 
 class LocalDispatcherAbstraction implements IDispatcherAbstraction {
-    constructor(private _dispatcher: Dispatcher) {
+    constructor(private readonly _dispatcher: Dispatcher) {
     }
     async enable() {
         this._dispatcher.enabled = true;
@@ -226,7 +248,7 @@ app.use(authorizationMiddleware, (req: Request, res: Response, next: NextFunctio
     const req_gs = new RequestGetSet(req);
     req_gs.poolDataPlaneDBPool = poolDataPlaneDBPool;
     req_gs.dispatcher = new LocalDispatcherAbstraction(dispatcher);
-    req_gs.defaultMostRecentJobsLimit = DEFAULT_MOST_RECENT_JOBS_LIMIT;
+    req_gs.defaultMostRecentJobsLimit = mostRecentJobsLimit;
     req_gs.fetchSelf = (path: string, init?: RequestInit) => {
         if (req.headers.authorization) {
             if (!init) init = {};
@@ -247,6 +269,7 @@ app.use('/dispatcher', dispatcherRouter);
 // SSE endpoint for dispatcher monitor: /dispatcher/events
 dispatcherEventsConnector.setupExpressRouter(dispatcherRouter, "/events");
 
+// route /recent-jobs
 const recentJobsRouter = express.Router();
 app.use('/recent-jobs', recentJobsRouter);
 recentJobsRouter.get("/", (req: Request, res: Response) => {
@@ -255,6 +278,7 @@ recentJobsRouter.get("/", (req: Request, res: Response) => {
 // SSE endpoint for recent jobs monitor: /recent-jobs/events
 recentJobsEventsConnector.setupExpressRouter(recentJobsRouter, "/events");
 
+// route /client-connections
 const clientConnectionsRouter = express.Router();
 app.use('/client-connections', clientConnectionsRouter);
 clientConnectionsRouter.get("/", (req: Request, res: Response) => {
@@ -325,13 +349,13 @@ for (const sig of ['SIGTERM', 'SIGINT'] as const) {
                 resolve();
             });
         });
-        const promises = Promise.all([
+        const promise = Promise.all([
             serverClosedPromise,
             dispatcher.stop(),
             dispatchMonitor.stop(),
             mostRecentJobsMonitor.stop()
         ]);
-        promises.then(() => {
+        promise.then(() => {
             console.log(`Shutdown complete.`);
             process.exit(0);
         });

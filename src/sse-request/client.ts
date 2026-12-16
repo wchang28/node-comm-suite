@@ -140,7 +140,11 @@ export class Client extends EventEmitter {
     private _readyTracker: ReadyTracker = new ReadyTracker();
     private _readyPromise: Promise<void>; 
     private _eventSource: EventSourceClient | null = null;
-    constructor(private sseUrl: string, private _requestProcessor: RequestProcessor = defaultRequestProcessor) {
+    constructor(
+        private readonly sseUrl: string,
+        private readonly bearerToken: string|null = null,
+        private readonly _requestProcessor: RequestProcessor = defaultRequestProcessor
+    ) {
         super();
         if (!sseUrl) {
             throw new Error("SSE URL should be non-empty");
@@ -203,8 +207,10 @@ export class Client extends EventEmitter {
         });
     }
     connect(): Promise<void> {
+        const headers: Record<string, string> | undefined = (this.bearerToken ? { 'Authorization': `Bearer ${this.bearerToken}` } : undefined);
         this._eventSource = createEventSource({
             url: this.url,
+            headers,
             onMessage: ({data, event, id}) => {
                 const o = JSON.parse(data);
                 this.safeEmit("message", o, event, id);

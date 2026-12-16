@@ -2,11 +2,12 @@ import {Client} from "../../sse-request/client.js";
 import {ConnectionId} from "../../sse-server.js";
 import {ClientConnectionItem} from "../types.js";
 
+const ACCESS_TOKEN = process.env.ACCESS_TOKEN || null;
 const EVENT_URL = process.env.EVENT_URL || "http://localhost:8080/client-connections/events";
 
 let myConnectionId: ConnectionId | null = null;
 
-const client = new Client(EVENT_URL);
+const client = new Client(EVENT_URL, ACCESS_TOKEN);
 client.on("ready", () => {
     console.log("Client is ready");
 }).on("connection-id", (connId) => {

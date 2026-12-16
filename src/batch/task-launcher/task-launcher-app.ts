@@ -136,7 +136,7 @@ export class TaskLauncherApp extends EventEmitter implements INodeIdentitySource
         this.mainDiskDrivePath = this.getMainDiskDrivePath(mainDiskDrivePath);
         // SSE request client initialization
         /////////////////////////////////////////////////////////////////////////////////
-        const sseClient = new Client(sseUrl, async (request: RequestContent) => {
+        const sseClient = new Client(sseUrl, null, async (request: RequestContent) => {
             const {path, method, body} = request;
             if (path === "/identify" && method === "GET") {
                 return await this.handleNodeIdentify();
