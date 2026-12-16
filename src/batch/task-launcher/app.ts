@@ -51,6 +51,8 @@ const app = new TaskLauncherApp(
     taskSlotsConfig.allocatedTaskSlots,
     hostConfig.mainDiskDrivePath
 );
+console.log(`sessionId=${app.sessionId}`);
+console.log(`allocatedTaskSlots=${app.allocatedTaskSlots}`);
 app.on("started", (listenAddr) => {
     console.log(`app is listening on ${listenAddr}`);
     console.log(`app health url: ${listenAddr}/health`);
@@ -62,7 +64,6 @@ app.on("started", (listenAddr) => {
     console.log(`Client state changed: ${newState}`);
 }).on("client-ready", () => {
     console.log(`Client is <<ready>>. Connection ID: ${app.connId}`);
-    console.log(`allocatedTaskSlots=${app.allocatedTaskSlots}`);
 }).on("connection-id-change", (oldConnId, newConnId) => {
     console.log(`<<connection-id-change>>. ${oldConnId} ==> ${newConnId}`);
 }).on("connection-id", (connId) => {
