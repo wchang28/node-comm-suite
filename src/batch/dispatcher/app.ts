@@ -215,7 +215,7 @@ app.get("/time-iso", (req: Request, res: Response) => {
     res.json({ time: new Date().toISOString() });
 });
 
-app.get("/time", (req: Request, res: Response) => {
+app.get("/time-epoch", (req: Request, res: Response) => {
     res.json({ time: new Date().getTime() });
 });
 
