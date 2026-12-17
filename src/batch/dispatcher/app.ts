@@ -160,27 +160,6 @@ app.use('/task-launcher', taskLauncherRouter);
 // SSE endpoint for task launcher: /task-launcher/events
 nodesConnectionManager.setupExpressRouter(taskLauncherRouter, "/events");
 
-// connector for dispatcher events
-const dispatcherEventsConnector = new RequestConnectionManager(reqConnPingIntervalMS, reqConnRequestTimeoutMS);
-
-// dispatch monitor (throttled) monitoring the dispatcher
-const dispatchMonitor = new DispatchMonitor(dispatcher, dispatchMonitorThrottleIntervalMS);
-dispatchMonitor.on("queue-change", (data) => {
-    dispatcherEventsConnector.broadcastNotification("queue-change", data);
-}).on("nodes-change", (data) => {
-    dispatcherEventsConnector.broadcastNotification("nodes-change", data);
-}).on("job-killer-change", (data) => {
-    dispatcherEventsConnector.broadcastNotification("job-killer-change", data);
-}).on("dispatcher-change", (data) => {
-    dispatcherEventsConnector.broadcastNotification("dispatcher-change", data);
-}).on("started", () => {
-    console.log("DispatchMonitor <<started>>");
-}).on("stopping", () => {
-    console.log("DispatchMonitor <<stopping>>");
-}).on("stopped", () => {
-    console.log("DispatchMonitor <<stopped>>");
-}).start();
-
 const authToUserLookup = authorizationToUserLookupFactory(AUTH_TO_USER_LOOKUP_URN);
 
 const authorizationMiddleware = async (req: Request, res: Response, next: NextFunction) => {
@@ -222,13 +201,26 @@ app.get("/me", (req: Request, res: Response) => {
     res.json(user);
 });
 
-app.get("/time-iso", (req: Request, res: Response) => {
-    res.json({ time: new Date().toISOString() });
-});
+// connector for dispatcher events
+const dispatcherEventsConnector = new RequestConnectionManager(reqConnPingIntervalMS, reqConnRequestTimeoutMS);
 
-app.get("/time-epoch", (req: Request, res: Response) => {
-    res.json({ time: new Date().getTime() });
-});
+// dispatch monitor (throttled) monitoring the dispatcher
+const dispatchMonitor = new DispatchMonitor(dispatcher, dispatchMonitorThrottleIntervalMS);
+dispatchMonitor.on("queue-change", (data) => {
+    dispatcherEventsConnector.broadcastNotification("queue-change", data);
+}).on("nodes-change", (data) => {
+    dispatcherEventsConnector.broadcastNotification("nodes-change", data);
+}).on("job-killer-change", (data) => {
+    dispatcherEventsConnector.broadcastNotification("job-killer-change", data);
+}).on("dispatcher-change", (data) => {
+    dispatcherEventsConnector.broadcastNotification("dispatcher-change", data);
+}).on("started", () => {
+    console.log("DispatchMonitor <<started>>");
+}).on("stopping", () => {
+    console.log("DispatchMonitor <<stopping>>");
+}).on("stopped", () => {
+    console.log("DispatchMonitor <<stopped>>");
+}).start();
 
 // route /dispatcher
 app.use('/dispatcher', dispatcherRouter);

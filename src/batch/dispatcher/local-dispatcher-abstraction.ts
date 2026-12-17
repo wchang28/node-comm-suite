@@ -1,6 +1,5 @@
-import type { IDispatcherAbstraction } from './types.js';
 import { Dispatcher } from './dispatcher.js';
-import type { NodeId, JobId } from '../types.js';
+import type { NodeId, JobId, IDispatcherAbstraction } from '../types.js';
 
 export class LocalDispatcherAbstraction implements IDispatcherAbstraction {
     constructor(private readonly _dispatcher: Dispatcher) {

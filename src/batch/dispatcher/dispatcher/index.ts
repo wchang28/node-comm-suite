@@ -14,6 +14,14 @@ const endware = async (req: express.Request, res: express.Response) => {
 
 router.get("/", endware);
 
+router.get("/time-iso", (req: express.Request, res: express.Response) => {
+    res.json({ time: new Date().toISOString() });
+});
+
+router.get("/time-epoch", (req: express.Request, res: express.Response) => {
+    res.json({ time: new Date().getTime() });
+});
+
 router.get("/enable", dispatcherControlPermissionMiddleware, async (req: express.Request, res: express.Response, next: express.NextFunction) => {
     const {dispatcher} = new RequestGetSet(req);
     await dispatcher.enable();
