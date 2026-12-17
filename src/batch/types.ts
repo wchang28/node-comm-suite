@@ -218,12 +218,8 @@ export interface DispatcherJSON {
     jobsKillStats: JobKillStatRow[];
 }
 
-export type ClientMonitoringTopic = "dispatcher" | "recent-jobs" | "connections";
+export type Authorization = string;
 
-export interface ClientConnectionItem {
-    topic: ClientMonitoringTopic;
-    connId: ConnectionId;
-    remoteAddress: string;
-    userId: string;
-    userName: string;
+export interface IAuthorizationToUserLookup {
+    lookupForUser(authorization: Authorization): Promise<User>; // translate the given authorization to a User object
 }

@@ -1,11 +1,5 @@
 import type { JobId, DispatcherJSON, NodeId, QueueJSON, NodesTrackerJSON, NodeInfoRow, User } from '../types.js';
 
-export type Authorization = string;
-
-export interface IAuthorizationToUserLookup {
-    lookupForUser(authorization: Authorization): Promise<User>; // translate the given authorization to a User object
-}
-
 export interface IDispatcherAbstraction {
     enable(): Promise<boolean>; // enable the dispatcher
     disable(): Promise<boolean>; // disable the dispatcher

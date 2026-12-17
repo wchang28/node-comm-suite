@@ -1,5 +1,5 @@
 import type { IAuthorizationToUserLookup, Authorization } from './types.js';
-import type { User } from '../types.js';
+import type { User } from './types.js';
 
 export class FetchBasedAuthorizationToUserLookup implements IAuthorizationToUserLookup {
     constructor(private readonly baseUrl: string) {}

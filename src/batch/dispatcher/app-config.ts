@@ -15,11 +15,6 @@ export interface JobKillConfig {
     tryIntervalMS?: number | null; // Interval between retry attempts in milliseconds
 }
 
-export interface MostRecentJobsConfig {
-    limit?: number | null; // Maximum number of most recent jobs to keep track of
-    poolingIntervalMS?: number | null; // Interval for pooling most recent jobs in milliseconds
-}
-
 export interface DispatchMonitorConfig {
     throttleIntervalMS?: number | null; // Throttle interval for dispatch monitor in milliseconds
 }
@@ -34,7 +29,6 @@ export interface AppConfig {
     authConfig: AuthConfig;
     requestConnectionConfig?: RequestConnectionConfig;
     jobKillConfig?: JobKillConfig;
-    mostRecentJobsConfig?: MostRecentJobsConfig;
     dispatchMonitorConfig?: DispatchMonitorConfig;
     nodesSystemLoadConfig?: NodesSystemLoadConfig;
     webServerConfig?: WebServerConfig;

@@ -7,7 +7,6 @@ import type {
     AppConfig,
     WebServerConfig,
     JobKillConfig,
-    MostRecentJobsConfig,
     DispatchMonitorConfig,
     RequestConnectionConfig,
     NodesSystemLoadConfig
@@ -19,9 +18,7 @@ import { router as dispatcherRouter } from './dispatcher/index.js';
 import { router as jobRouter } from './job/index.js';
 import { LocalDispatcherAbstraction } from './local-dispatcher-abstraction.js';
 import { DispatchMonitor } from './dispatch-monitor.js';
-import { MostRecentJobsMonitor } from './most-recent-jobs-monitor.js';
-import { ClientConnectionsMonitor } from './client-connections-monitor.js';
-import { authorizationToUserLookupFactory } from './auth-to-user-lookup-factory.js';
+import { authorizationToUserLookupFactory } from '../auth-to-user-lookup-factory.js';
 
 // DB settings come from a JSON file (default ./task-launcher-config.json, override with env var. CONFIG_FILE_PATH)
 const configFilePath = process.env.CONFIG_FILE_PATH ?? "dispatcher-config.json";
@@ -74,18 +71,6 @@ const jobKillConfig: JobKillConfig = appConfig.jobKillConfig ?? {
 };
 const jobKillRetries = jobKillConfig.retries ?? DEFAULT_JOB_KILL_RETRIES;
 const jobKillTryIntervalMS = jobKillConfig.tryIntervalMS ?? DEFAULT_JOB_KILL_TRY_INTERVAL_MS;
-///////////////////////////////////////////////////////////////////////////////////////////////////////
-
-// most recent jobs configuration defaults and initialization
-///////////////////////////////////////////////////////////////////////////////////////////////////////
-const DEFAULT_MOST_RECENT_JOBS_LIMIT: number = 300;
-const DEFAULT_MOST_RECENT_JOBS_POOLING_INTERVAL_MS: number = 500; // 0.5 seconds
-const mostRecentJobsConfig: MostRecentJobsConfig = appConfig.mostRecentJobsConfig ?? {
-    limit: DEFAULT_MOST_RECENT_JOBS_LIMIT,
-    poolingIntervalMS: DEFAULT_MOST_RECENT_JOBS_POOLING_INTERVAL_MS
-};
-const mostRecentJobsLimit = mostRecentJobsConfig.limit ?? DEFAULT_MOST_RECENT_JOBS_LIMIT;
-const mostRecentJobsPoolingIntervalMS = mostRecentJobsConfig.poolingIntervalMS ?? DEFAULT_MOST_RECENT_JOBS_POOLING_INTERVAL_MS;
 ///////////////////////////////////////////////////////////////////////////////////////////////////////
 
 // Dispatch monitor configuration defaults and initialization
@@ -177,21 +162,6 @@ nodesConnectionManager.setupExpressRouter(taskLauncherRouter, "/events");
 
 // connector for dispatcher events
 const dispatcherEventsConnector = new RequestConnectionManager(reqConnPingIntervalMS, reqConnRequestTimeoutMS);
-// connector for most recent jobs events
-const recentJobsEventsConnector = new RequestConnectionManager(reqConnPingIntervalMS, reqConnRequestTimeoutMS);
-// connector for client connections events
-const connectionsEventsConnector = new RequestConnectionManager(reqConnPingIntervalMS, reqConnRequestTimeoutMS);
-
-// client connections monitor monitoring all SSE client connections to this server
-const clientConnectionsMonitor = new ClientConnectionsMonitor(
-    dispatcherEventsConnector,
-    recentJobsEventsConnector,
-    connectionsEventsConnector
-);
-
-clientConnectionsMonitor.on("change", () => {
-    connectionsEventsConnector.broadcastNotification("change", clientConnectionsMonitor.toJSON());
-});
 
 // dispatch monitor (throttled) monitoring the dispatcher
 const dispatchMonitor = new DispatchMonitor(dispatcher, dispatchMonitorThrottleIntervalMS);
@@ -209,19 +179,6 @@ dispatchMonitor.on("queue-change", (data) => {
     console.log("DispatchMonitor <<stopping>>");
 }).on("stopped", () => {
     console.log("DispatchMonitor <<stopped>>");
-}).start();
-
-// most recent jobs monitor monitoring the most recent submitted jobs
-const mostRecentJobsMonitor = new MostRecentJobsMonitor(poolDataPlaneDBPool, mostRecentJobsLimit, mostRecentJobsPoolingIntervalMS);
-mostRecentJobsMonitor
-.on("change", () => {
-    recentJobsEventsConnector.broadcastNotification("change", mostRecentJobsMonitor.toJSON());
-}).on("started", () => {
-    console.log("MostRecentJobsMonitor <<started>>");
-}).on("stopping", () => {
-    console.log("MostRecentJobsMonitor <<stopping>>");
-}).on("stopped", () => {
-    console.log("MostRecentJobsMonitor <<stopped>>");
 }).start();
 
 const authToUserLookup = authorizationToUserLookupFactory(AUTH_TO_USER_LOOKUP_URN);
@@ -248,7 +205,7 @@ app.use(authorizationMiddleware, (req: Request, res: Response, next: NextFunctio
     const req_gs = new RequestGetSet(req);
     req_gs.poolDataPlaneDBPool = poolDataPlaneDBPool;
     req_gs.dispatcher = new LocalDispatcherAbstraction(dispatcher);
-    req_gs.defaultMostRecentJobsLimit = mostRecentJobsLimit;
+    req_gs.defaultMostRecentJobsLimit = 300;
     req_gs.fetchSelf = (path: string, init?: RequestInit) => {
         if (req.headers.authorization) {
             if (!init) init = {};
@@ -278,24 +235,6 @@ app.use('/dispatcher', dispatcherRouter);
 // SSE endpoint for dispatcher monitor: /dispatcher/events
 dispatcherEventsConnector.setupExpressRouter(dispatcherRouter, "/events");
 
-// route /recent-jobs
-const recentJobsRouter = express.Router();
-app.use('/recent-jobs', recentJobsRouter);
-recentJobsRouter.get("/", (req: Request, res: Response) => {
-    res.json(mostRecentJobsMonitor.toJSON());
-});
-// SSE endpoint for recent jobs monitor: /recent-jobs/events
-recentJobsEventsConnector.setupExpressRouter(recentJobsRouter, "/events");
-
-// route /client-connections
-const clientConnectionsRouter = express.Router();
-app.use('/client-connections', clientConnectionsRouter);
-clientConnectionsRouter.get("/", (req: Request, res: Response) => {
-    res.json(clientConnectionsMonitor.toJSON());
-});
-// SSE endpoint for connections monitor: /client-connections/events
-connectionsEventsConnector.setupExpressRouter(clientConnectionsRouter, "/events");
-
 // route /job
 app.use('/job', jobRouter);
 
@@ -304,8 +243,6 @@ const server = app.listen(PORT, LISTEN_HOST, () => {
     console.log(`Server running on http://${LISTEN_HOST}:${PORT}`);
     console.log(`Task launcher SSE endpoint: http://${LISTEN_HOST}:${PORT}/task-launcher/events`);
     console.log(`Dispatcher monitor SSE endpoint: http://${LISTEN_HOST}:${PORT}/dispatcher/events`);
-    console.log(`Recent jobs monitor SSE endpoint: http://${LISTEN_HOST}:${PORT}/recent-jobs/events`);
-    console.log(`Client connections monitor SSE endpoint: http://${LISTEN_HOST}:${PORT}/client-connections/events`);
     console.log(`Health check: http://${LISTEN_HOST}:${PORT}/health`);
 });
 
@@ -359,8 +296,7 @@ for (const sig of ['SIGTERM', 'SIGINT'] as const) {
         const promise = Promise.all([
             serverClosedPromise,
             dispatcher.stop(),
-            dispatchMonitor.stop(),
-            mostRecentJobsMonitor.stop()
+            dispatchMonitor.stop()
         ]);
         promise.then(() => {
             console.log(`Shutdown complete.`);

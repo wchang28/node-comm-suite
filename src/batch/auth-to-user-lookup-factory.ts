@@ -1,7 +1,7 @@
 
 import type { IAuthorizationToUserLookup } from './types.js';
 import { FetchBasedAuthorizationToUserLookup } from './fetch-based-auth-to-user-lookup.js';
-import { parseHandlerUrn } from '../../utils.js';
+import { parseHandlerUrn } from '../utils.js';
 
 export type SupportedHandler = 'fetch-based-auth-to-user-lookup';
 
