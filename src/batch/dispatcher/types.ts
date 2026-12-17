@@ -1,1 +1,0 @@
-export type SelfFetchFunction = (path: string, init?: RequestInit) => Promise<globalThis.Response>;

@@ -14,6 +14,7 @@
     "test-basic-request-client": "node dist/sse-request/client-test.js",
     "test-sse-server": "node dist/sse-request/server-test.js",
     "batch-dispatcher": "node dist/batch/dispatcher/app.js",
+    "batch-controller": "node dist/batch/controller/app.js",
     "batch-task-launcher": "node dist/batch/task-launcher/app.js",
     "test-batch-dispatcher-monitor-client": "node dist/batch/client-test/dispatcher-monitor-app.js",
     "test-spawn": "node dist/test-spawn.js",

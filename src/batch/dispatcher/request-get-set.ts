@@ -1,17 +1,16 @@
 import type { Request } from 'express';
-import type { IPoolDataPlaneDBPool } from './db-pools.js';
+import type { IJobDBPool } from '../job-db-pool.js';
 import type { User, Job, NodeInfoRow, IDispatcherAbstraction, JobId } from '../types.js';
-import type { SelfFetchFunction } from './types.js';
+import type { SelfFetchFunction } from '../types.js';
 
 export class RequestGetSet {
     constructor(private _request: Request) {
     }
-
-    get poolDataPlaneDBPool(): IPoolDataPlaneDBPool {
-        return (this._request as any as { poolDataPlaneDBPool: IPoolDataPlaneDBPool }).poolDataPlaneDBPool;
+    get jobDBPool(): IJobDBPool {
+        return (this._request as any as { jobDBPool: IJobDBPool }).jobDBPool;
     }
-    set poolDataPlaneDBPool(pool: IPoolDataPlaneDBPool) {
-        (this._request as any as { poolDataPlaneDBPool: IPoolDataPlaneDBPool }).poolDataPlaneDBPool = pool;
+    set jobDBPool(pool: IJobDBPool) {
+        (this._request as any as { jobDBPool: IJobDBPool }).jobDBPool = pool;
     }
     get user(): User {
         return (this._request as any as { user: User }).user;

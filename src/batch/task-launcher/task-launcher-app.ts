@@ -114,7 +114,7 @@ export class TaskLauncherApp extends EventEmitter implements INodeIdentitySource
     private _systemLoadMonitoring: Pooling<SystemLoadingInfo> | null = null;
     constructor(
         sseUrl: string,
-        dbPool: IJobTaskExecDBPool,
+        private readonly dbPool: IJobTaskExecDBPool,
         systemLoadingLogger: ISystemLoadingLogger | null,
         listenHost: string,
         listenPort: number,
@@ -661,9 +661,6 @@ export class TaskLauncherApp extends EventEmitter implements INodeIdentitySource
             const server = this._server; // store reference to the server before stopping it
             this._stopping = true;
             this.safeEmit("stopping");
-            if (this._systemLoadMonitoring != null) {
-                await this._systemLoadMonitoring.stop(); // stop monitoring system load 
-            }
             this._sseClient.close();    // close the SSE client connection
             const serverStopPromise = new Promise<void>((resolve) => {
                 server.closeAllConnections();
@@ -671,7 +668,14 @@ export class TaskLauncherApp extends EventEmitter implements INodeIdentitySource
                     resolve();
                 });
             });
-            await serverStopPromise;    // wait for the server to stop
+            const ps = [
+                serverStopPromise,  // stop the web server
+                this.dbPool.close() // close the DB pool
+            ];
+            if (this._systemLoadMonitoring != null) {
+                ps.push(this._systemLoadMonitoring.stop());
+            }
+            await Promise.all(ps);    // wait for everything to stop
             this._stopping = false; // reset stopping flag after server has stopped
             this._server = null;
             this.safeEmit("stopped");

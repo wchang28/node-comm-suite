@@ -1,9 +1,5 @@
 import type { DBConfig } from "../../db-types.js";
-import type { WebServerConfig } from "../configs.js";
-
-export interface AuthConfig {
-    userLookupUrn: string;  // URN for looking up users based on authorization information
-}
+import type { WebServerConfig, AuthConfig } from "../configs.js";
 
 export interface RequestConnectionConfig {
     pingIntervalMS?: number | null; // Interval for sending ping message in milliseconds

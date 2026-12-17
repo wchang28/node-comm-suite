@@ -243,3 +243,5 @@ export interface IAuthorizationToUserLookup {
 export interface QueueJobParams {
     numTasks: number;
 }
+
+export type SelfFetchFunction = (path: string, init?: RequestInit) => Promise<globalThis.Response>;

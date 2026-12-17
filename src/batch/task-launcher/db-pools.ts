@@ -6,6 +6,7 @@ import sql from 'mssql';
 import pg from 'pg';
 
 export interface IJobTaskExecDBPool {
+    close(): Promise<void>;
     acknowledgeTaskDispatch(j: JobId, t: TaskIndex, nodeId: NodeId, hostname: NodeName, nodeSessionId: NodeSessionId): Promise<TaskExecParamsInfo>;
     markTaskAsFinished(j: JobId, t: TaskIndex, pid: PID, code: number, stdout: string, stderr: string): Promise<void>;
 }
@@ -53,6 +54,10 @@ class MSSQLJobTaskExecDBPool extends JobTaskExecDBPoolBase implements IJobTaskEx
         super();
         this._poolReady = sql.connect(config);
     }
+    async close() {
+        const pool = await this._poolReady;
+        await pool.close();
+    }
     async acknowledgeTaskDispatch(j: JobId, t: TaskIndex, nodeId: NodeId, hostname: NodeName, nodeSessionId: NodeSessionId) {
         const pool = await this._poolReady;
         const result = await pool.request()
@@ -88,6 +93,9 @@ class PostgresJobTaskExecDBPool extends JobTaskExecDBPoolBase implements IJobTas
     constructor(config: pg.PoolConfig, private _schema: string = "public") {
         super();
         this._pool = new pg.Pool(config);
+    }
+    async close() {
+        await this._pool.end();
     }
     async acknowledgeTaskDispatch(j: JobId, t: TaskIndex, nodeId: NodeId, hostname: NodeName, nodeSessionId: NodeSessionId) {
         const result = await this._pool.query(`CALL ${this._schema}.stp_job_task_exec_ack($1, $2, $3, $4, $5)`, [j, t, nodeId, hostname, nodeSessionId]);

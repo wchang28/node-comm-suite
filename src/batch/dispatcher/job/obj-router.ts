@@ -17,8 +17,8 @@ export async function job_appendTasksPage(req: express.Request, jobId: JobId, ta
         throw new Error('No tasks provided');
     }
     const req_gs = new RequestGetSet(req);
-    const {poolDataPlaneDBPool} = req_gs;
-    return await poolDataPlaneDBPool.appendTasksPageToJob(jobId, tasks);
+    const {jobDBPool} = req_gs;
+    return await jobDBPool.appendTasksPageToJob(jobId, tasks);
 }
 
 export async function job_submit(req: express.Request, job: Job) {
@@ -67,10 +67,10 @@ const killJobPermissionMiddleware = (req: express.Request, res: express.Response
 router.get("/kill", killJobPermissionMiddleware, async (req, res) => {
     try {
         const req_gs = new RequestGetSet(req);
-        const {job, user, poolDataPlaneDBPool, dispatcher} = req_gs;
-        await poolDataPlaneDBPool.abortJob(user.id, user.name, job.jobId);
+        const {job, user, jobDBPool, dispatcher} = req_gs;
+        await jobDBPool.abortJob(user.id, user.name, job.jobId);
         await dispatcher.killJob(job.jobId);
-        const killedJob = await poolDataPlaneDBPool.getJob(job.jobId);
+        const killedJob = await jobDBPool.getJob(job.jobId);
         res.status(200).json(killedJob);
     } catch (error) {
         res.status(500).json({message: error_message(error)});
@@ -80,8 +80,8 @@ router.get("/kill", killJobPermissionMiddleware, async (req, res) => {
 router.get("/trigger-kill", killJobPermissionMiddleware, async (req, res) => {
     try {
         const req_gs = new RequestGetSet(req);
-        const {job, user, poolDataPlaneDBPool, dispatcher} = req_gs;
-        const abortedJob = await poolDataPlaneDBPool.abortJob(user.id, user.name, job.jobId);
+        const {job, user, jobDBPool, dispatcher} = req_gs;
+        const abortedJob = await jobDBPool.abortJob(user.id, user.name, job.jobId);
         dispatcher.killJob(job.jobId);
         res.status(200).json(abortedJob);
     } catch (error) {
@@ -92,9 +92,9 @@ router.get("/trigger-kill", killJobPermissionMiddleware, async (req, res) => {
 router.get("/resubmit", async (req, res) => {
     try {
         const req_gs = new RequestGetSet(req);
-        const {job, user, poolDataPlaneDBPool} = req_gs;
+        const {job, user, jobDBPool} = req_gs;
         const failedTasksOnly = (req.query.failedTasksOnly === 'true');
-        const newJob = await poolDataPlaneDBPool.replicateJob(user.id, user.name, job.jobId, failedTasksOnly);
+        const newJob = await jobDBPool.replicateJob(user.id, user.name, job.jobId, failedTasksOnly);
         await job_submit(req, newJob);
         res.status(200).json(newJob);
     } catch (error) {

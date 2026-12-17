@@ -15,9 +15,9 @@ const router = express.Router();
 export { router };
 
 router.get("/most-recent", async (req, res) => {
-    const {poolDataPlaneDBPool, defaultMostRecentJobsLimit} = new RequestGetSet(req);
+    const {jobDBPool, defaultMostRecentJobsLimit} = new RequestGetSet(req);
     const limit = parseInt(req.query.limit as string) || defaultMostRecentJobsLimit;
-    const jobs = await poolDataPlaneDBPool.getMostRecentJobs(limit);
+    const jobs = await jobDBPool.getMostRecentJobs(limit);
     res.json(jobs);
 });
 
@@ -29,8 +29,8 @@ interface CreateNewJobParams {
 async function createNewJob(req: express.Request, creatParams: CreateNewJobParams) {
     const {description, tag} = creatParams;
     const req_gs = new RequestGetSet(req);
-    const {user, poolDataPlaneDBPool} = req_gs;
-    return await poolDataPlaneDBPool.createNewJob(user.id, user.name, description ?? null, tag ?? null);
+    const {user, jobDBPool} = req_gs;
+    return await jobDBPool.createNewJob(user.id, user.name, description ?? null, tag ?? null);
 }
 
 router.put('/', express.json(), async (req, res) => {
@@ -47,7 +47,7 @@ router.post("/submit", async (req, res) => {
     const tag = req.query.tag as string | undefined;
     const createParams: CreateNewJobParams = {description, tag};
     const req_gs = new RequestGetSet(req);
-    const {poolDataPlaneDBPool} = req_gs;
+    const {jobDBPool} = req_gs;
     let jobIdCreated: JobId | null = null;
     try {
         const {jobId} = await createNewJob(req, createParams);
@@ -101,7 +101,7 @@ router.post("/submit", async (req, res) => {
             });
         });
         const numTasksAppended = await pipeline_finished;
-        const job = await poolDataPlaneDBPool.getJob(jobId);
+        const job = await jobDBPool.getJob(jobId);
         if (numTasksAppended !== job.numTasks) {
             throw new Error(`Mismatch in number of tasks appended for job ${jobId}: expected ${numTasksAppended}, got ${job.numTasks}`);
         }
@@ -109,7 +109,7 @@ router.post("/submit", async (req, res) => {
         res.status(200).json(job);
     } catch (error) {
         if (jobIdCreated !== null) {
-            try {await poolDataPlaneDBPool.deleteJob(jobIdCreated);} catch (deleteError) {console.error(error_message(deleteError));}
+            try {await jobDBPool.deleteJob(jobIdCreated);} catch (deleteError) {console.error(error_message(deleteError));}
             res.status(500).json({message: error_message(error)});
         } else {
             res.status(500).json({message: `Unable to create job: ${error_message(error)}`});
@@ -119,10 +119,10 @@ router.post("/submit", async (req, res) => {
 
 router.use('/:jobId', async (req, res, next) => {
     const req_gs = new RequestGetSet(req);
-    const {poolDataPlaneDBPool} = req_gs;
+    const {jobDBPool} = req_gs;
     try {
         const jobId = req.params.jobId as JobId;
-        const job = await poolDataPlaneDBPool.getJob(jobId);
+        const job = await jobDBPool.getJob(jobId);
         req_gs.job = job;
         next();
     } catch (error) {

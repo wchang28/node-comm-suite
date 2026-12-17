@@ -1,0 +1,124 @@
+import express, { NextFunction, Request, Response } from 'express';
+import morgan from 'morgan';
+import helmet from 'helmet';
+import fs from 'node:fs';
+import type { WebServerConfig, AppConfig } from './app-config.js';
+import { authorizationToUserLookupFactory } from '../auth-to-user-lookup-factory.js';
+import { RequestGetSet } from './request-get-set.js';
+import { getAuthorizationMiddleware } from '../../batch/auth-middleware.js';
+
+const configFilePath = process.env.CONFIG_FILE_PATH ?? "batch-controller-config.json";
+const appConfig = JSON.parse(fs.readFileSync(configFilePath, "utf8")) as AppConfig;
+
+// web server configuration defaults and initialization
+///////////////////////////////////////////////////////////////////////////////////////////////////////
+const DEFAULT_LISTEN_PORT: number = 4040;
+const DEFAULT_LISTEN_HOST: string = "0.0.0.0";
+const DEFAULT_WEB_SERVER_CONFIG: WebServerConfig = { listenPort: DEFAULT_LISTEN_PORT, listenHost: DEFAULT_LISTEN_HOST };
+const webServerConfig = appConfig.webServerConfig ?? DEFAULT_WEB_SERVER_CONFIG;
+const LISTEN_HOST = webServerConfig.listenHost ?? DEFAULT_LISTEN_HOST;
+const PORT = webServerConfig.listenPort ?? DEFAULT_LISTEN_PORT;
+///////////////////////////////////////////////////////////////////////////////////////////////////////
+
+// authorization to user lookup configuration defaults and initialization
+///////////////////////////////////////////////////////////////////////////////////////////////////////
+const AUTH_TO_USER_LOOKUP_URN = appConfig.authConfig?.userLookupUrn ?? '';
+if (!AUTH_TO_USER_LOOKUP_URN) {
+    throw new Error("AUTH_TO_USER_LOOKUP_URN is empty");
+}
+console.log(`Using AUTH_TO_USER_LOOKUP_URN: ${AUTH_TO_USER_LOOKUP_URN}`);
+///////////////////////////////////////////////////////////////////////////////////////////////////////
+
+const app = express();
+app.disable('x-powered-by');
+app.set('trust proxy', true);
+app.use(helmet());
+app.use(morgan('combined'));
+
+app.use((req: Request, res: Response, next) => {
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    next();
+});
+
+// Health check endpoint
+app.get('/health', (req: Request, res: Response) => {
+    res.json({
+        status: 'ok',
+    });
+});
+
+const authToUserLookup = authorizationToUserLookupFactory(AUTH_TO_USER_LOOKUP_URN);
+const authorizationMiddleware = getAuthorizationMiddleware(RequestGetSet, authToUserLookup);
+
+app.use(authorizationMiddleware);
+
+app.get("/me", (req: Request, res: Response) => {
+    const {user} = new RequestGetSet(req);
+    res.json(user);
+});
+
+// Start server
+const server = app.listen(PORT, LISTEN_HOST, () => {
+    console.log(`Server running on http://${LISTEN_HOST}:${PORT}`);
+    //console.log(`Dispatcher monitor SSE endpoint: http://${LISTEN_HOST}:${PORT}/dispatcher/events`);
+    console.log(`Health check: http://${LISTEN_HOST}:${PORT}/health`);
+});
+
+// Disable all built-in Node.js HTTP timeouts
+server.timeout = 0;
+server.requestTimeout = 0;
+server.headersTimeout = 0;
+
+/**
+ * Send an HTTP request to this express app itself.
+ * @param path request path, e.g. "/health" or "/job/23"
+ * @param init standard fetch options (method, headers, body, signal, ...)
+ */
+async function fetchSelf(path: string, init?: RequestInit): Promise<globalThis.Response> {
+    if (!server.listening) {
+        await new Promise<void>((resolve, reject) => {
+            server.once('listening', resolve);
+            server.once('error', reject);
+        });
+    }
+    const addr = server.address();
+    if (!addr || typeof addr === 'string') {
+        throw new Error(`Unsupported server address: ${addr}`);
+    }
+    // a wildcard bind address (0.0.0.0 / ::) isn't a valid target; use loopback instead
+    const host = (addr.address === '0.0.0.0' || addr.address === '::')
+        ? '127.0.0.1'
+        : (addr.family === 'IPv6' ? `[${addr.address}]` : addr.address);
+    const url = new URL(path, `http://${host}:${addr.port}`);
+    return fetch(url, init);
+}
+
+/*
+// example usage
+fetchSelf('/health')
+    .then((res) => res.json())
+    .then((body) => console.log(`fetchSelf /health:`, JSON.stringify(body)))
+    .catch((err) => console.error(`fetchSelf /health failed:`, err));
+*/
+
+for (const sig of ['SIGTERM', 'SIGINT'] as const) {
+    process.once(sig, () => {
+        console.log(`${sig} received, shutting down...`);
+        const serverClosedPromise = new Promise<void>((resolve) => {
+            server.closeAllConnections();
+            server.close(() => {
+                console.log(`app server <<closed>>`);
+                resolve();
+            });
+        });
+        const promise = Promise.all([
+            serverClosedPromise
+        ]);
+        promise.then(() => {
+            console.log(`Shutdown complete.`);
+            process.exit(0);
+        });
+        setTimeout(() => process.exit(1), 10_000).unref();
+    });
+}

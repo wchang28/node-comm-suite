@@ -12,7 +12,7 @@ import type {
     NodesSystemLoadConfig
 } from "./app-config.js";
 import fs from 'node:fs';
-import { createPoolDataPlaneDBPool } from "./db-pools.js";
+import { jobDBPoolFactory } from "../job-db-pool.js";
 import { RequestGetSet } from "./request-get-set.js";
 import { router as dispatcherRouter } from './dispatcher/index.js';
 import { router as forControllerRouter } from './for-controller/index.js';
@@ -24,12 +24,13 @@ import { authorizationToUserLookupFactory } from '../auth-to-user-lookup-factory
 // DB settings come from a JSON file (default ./task-launcher-config.json, override with env var. CONFIG_FILE_PATH)
 const configFilePath = process.env.CONFIG_FILE_PATH ?? "batch-dispatcher-config.json";
 const appConfig = JSON.parse(fs.readFileSync(configFilePath, "utf8")) as AppConfig;
+
 const dbConfig = appConfig.dbConfig;
 if (!dbConfig) {
     throw new Error("DB config is missing in the app config file.");
 }
 console.log(`Using DB type: ${dbConfig.type}, schema: ${dbConfig.schema}`);
-const poolDataPlaneDBPool = createPoolDataPlaneDBPool(dbConfig.type, dbConfig.poolConfig, dbConfig.schema);
+const jobDBPool = jobDBPoolFactory(dbConfig.type, dbConfig.poolConfig, dbConfig.schema);
 
 // web server configuration defaults and initialization
 ///////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -162,7 +163,6 @@ app.use('/task-launcher', taskLauncherRouter);
 nodesConnectionManager.setupExpressRouter(taskLauncherRouter, "/events");
 
 const authToUserLookup = authorizationToUserLookupFactory(AUTH_TO_USER_LOOKUP_URN);
-
 const authorizationMiddleware = async (req: Request, res: Response, next: NextFunction) => {
     const authHeader = req.headers.authorization || "";
     try {
@@ -183,7 +183,7 @@ const authorizationMiddleware = async (req: Request, res: Response, next: NextFu
 
 app.use(authorizationMiddleware, (req: Request, res: Response, next: NextFunction) => {
     const req_gs = new RequestGetSet(req);
-    req_gs.poolDataPlaneDBPool = poolDataPlaneDBPool;
+    req_gs.jobDBPool = jobDBPool;
     req_gs.dispatcher = new LocalDispatcherAbstraction(dispatcher);
     req_gs.defaultMostRecentJobsLimit = 300;
     req_gs.fetchSelf = (path: string, init?: RequestInit) => {
@@ -292,7 +292,8 @@ for (const sig of ['SIGTERM', 'SIGINT'] as const) {
         const promise = Promise.all([
             serverClosedPromise,
             dispatcher.stop(),
-            dispatchMonitor.stop()
+            dispatchMonitor.stop(),
+            jobDBPool.close()
         ]);
         promise.then(() => {
             console.log(`Shutdown complete.`);
