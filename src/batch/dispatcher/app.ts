@@ -15,6 +15,7 @@ import fs from 'node:fs';
 import { createPoolDataPlaneDBPool } from "./db-pools.js";
 import { RequestGetSet } from "./request-get-set.js";
 import { router as dispatcherRouter } from './dispatcher/index.js';
+import { router as forControllerRouter } from './for-controller/index.js';
 import { router as jobRouter } from './job/index.js';
 import { LocalDispatcherAbstraction } from './local-dispatcher-abstraction.js';
 import { DispatchMonitor } from './dispatch-monitor.js';
@@ -226,6 +227,9 @@ dispatchMonitor.on("queue-change", (data) => {
 app.use('/dispatcher', dispatcherRouter);
 // SSE endpoint for dispatcher monitor: /dispatcher/events
 dispatcherEventsConnector.setupExpressRouter(dispatcherRouter, "/events");
+
+// route /for-controller
+app.use('/for-controller', forControllerRouter);
 
 // route /job
 app.use('/job', jobRouter);

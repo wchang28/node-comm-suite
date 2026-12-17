@@ -1,6 +1,6 @@
 import type { Request } from 'express';
 import type { IPoolDataPlaneDBPool } from './db-pools.js';
-import type { User, Job, NodeInfoRow, IDispatcherAbstraction } from '../types.js';
+import type { User, Job, NodeInfoRow, IDispatcherAbstraction, JobId } from '../types.js';
 import type { SelfFetchFunction } from './types.js';
 
 export class RequestGetSet {
@@ -42,6 +42,12 @@ export class RequestGetSet {
     }
     set node(node: NodeInfoRow) {
         (this._request as any as { node: NodeInfoRow }).node = node;
+    }
+    get jobId(): JobId {
+        return (this._request as any as { jobId: JobId }).jobId;
+    }
+    set jobId(jobId: JobId) {
+        (this._request as any as { jobId: JobId }).jobId = jobId;
     }
     get fetchSelf(): SelfFetchFunction {
         return (this._request as any as { fetchSelf: SelfFetchFunction }).fetchSelf;

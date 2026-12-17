@@ -241,6 +241,5 @@ export interface IAuthorizationToUserLookup {
 }
 
 export interface QueueJobParams {
-    jobId: JobId;
     numTasks: number;
 }
