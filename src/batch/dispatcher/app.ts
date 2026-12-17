@@ -21,7 +21,7 @@ import { DispatchMonitor } from './dispatch-monitor.js';
 import { authorizationToUserLookupFactory } from '../auth-to-user-lookup-factory.js';
 
 // DB settings come from a JSON file (default ./task-launcher-config.json, override with env var. CONFIG_FILE_PATH)
-const configFilePath = process.env.CONFIG_FILE_PATH ?? "dispatcher-config.json";
+const configFilePath = process.env.CONFIG_FILE_PATH ?? "batch-dispatcher-config.json";
 const appConfig = JSON.parse(fs.readFileSync(configFilePath, "utf8")) as AppConfig;
 const dbConfig = appConfig.dbConfig;
 if (!dbConfig) {

@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import { ISystemLoadingLogger } from "../types.js";
 
 // DB settings come from a JSON file (default ./task-launcher-config.json, override with env var. CONFIG_FILE_PATH)
-const configFilePath = process.env.CONFIG_FILE_PATH ?? "task-launcher-config.json";
+const configFilePath = process.env.CONFIG_FILE_PATH ?? "batch-task-launcher-config.json";
 const appConfig = JSON.parse(fs.readFileSync(configFilePath, "utf8")) as AppConfig;
 const dbConfig = appConfig.dbConfig;
 if (!dbConfig) {
