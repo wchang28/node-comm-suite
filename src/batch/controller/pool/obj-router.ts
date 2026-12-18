@@ -8,7 +8,8 @@ export { router };
 
 router.get("/", (req: Request, res: Response) => {
     const {poolDef} = new RequestGetSet(req);
-    res.status(200).json(poolDef);
+    const { poolId, poolName, baseUrl, platform } = poolDef;
+    res.json({ poolId, poolName, baseUrl, platform  });
 });
 
 router.use("/job", (req: Request, res: Response, next: NextFunction) => {

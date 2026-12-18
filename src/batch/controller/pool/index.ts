@@ -28,7 +28,7 @@ pools.forEach(pool => {
 });
 
 router.get("/", (req: Request, res: Response) => {
-    res.status(200).json(pools);
+    res.json(pools.map(({poolId, poolName, baseUrl, platform}) => ({ poolId, poolName, baseUrl, platform })));
 });
 
 router.use("/:poolId", (req: Request, res: Response, next: NextFunction) => {

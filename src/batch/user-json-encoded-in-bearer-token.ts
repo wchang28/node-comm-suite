@@ -2,16 +2,23 @@ import type { IAuthorizationToUserLookup, Authorization, User } from './types.js
 
 export class UserJSONEncodedInBearerToken implements IAuthorizationToUserLookup {
     constructor() {}
-    async lookupForUser(authorization: Authorization) {
+    decode(authorization: Authorization): User {
         const tokenParts = authorization.split(' ');
         if (tokenParts.length !== 2 || tokenParts[0] !== 'Bearer') {
             throw new Error(`Invalid authorization format: ${authorization}`);
         }
         const bearerToken = tokenParts[1];
-        return JSON.parse(decodeURIComponent(bearerToken)) as User;
+        try {
+            return JSON.parse(decodeURIComponent(bearerToken)) as User;
+        } catch (error) {
+            throw new Error(`Failed to decode bearer token: ${error}`);
+        }
     }
     makeAuthorizationHeader(user: User): Authorization {
         const userJson = encodeURIComponent(JSON.stringify(user));
         return `Bearer ${userJson}`;
+    }
+    async lookupForUser(authorization: Authorization) {
+        return this.decode(authorization);
     }
 }
