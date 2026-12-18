@@ -71,6 +71,11 @@ app.get("/me", (req: Request, res: Response) => {
     res.json(user);
 });
 
+app.get("/dispatcher-authorization", (req: Request, res: Response) => {
+    const { authorizationForDispatcher } = new RequestGetSet(req);
+    res.status(200).contentType('text/plain').end(authorizationForDispatcher);
+});
+
 // route /pool
 app.use('/pool', poolRouter);
 
