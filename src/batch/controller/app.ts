@@ -7,6 +7,7 @@ import { authorizationToUserLookupFactory } from '../auth-to-user-lookup-factory
 import { RequestGetSet } from './request-get-set.js';
 import { getAuthorizationMiddleware } from '../../batch/auth-middleware.js';
 import { router as poolRouter } from './pool/index.js';
+import { getPoolsLoader } from './pools-loader.js';
 
 const configFilePath = process.env.CONFIG_FILE_PATH ?? "batch-controller-config.json";
 const appConfig = JSON.parse(fs.readFileSync(configFilePath, "utf8")) as AppConfig;
@@ -16,6 +17,13 @@ if (!fs.existsSync(poolDefsFilePath)) {
     throw new Error(`Pool definitions file not found: ${poolDefsFilePath}`);
 }
 console.log(`poolDefsFilePath=${poolDefsFilePath}`);
+
+const poolsLoader = getPoolsLoader();
+poolsLoader.on("loaded", (poolDefs) => {
+    console.log(`# of Pools loaded:`, poolDefs.length);
+}).on("loading", () => {
+    console.log(`Loading pools...`);
+}).load(poolDefsFilePath);
 
 // web server configuration defaults and initialization
 ///////////////////////////////////////////////////////////////////////////////////////////////////////
