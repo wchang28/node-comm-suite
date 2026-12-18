@@ -12,26 +12,17 @@ import type {
     NodesSystemLoadConfig
 } from "./app-config.js";
 import fs from 'node:fs';
-import { jobDBPoolFactory } from "../job-db-pool.js";
 import { RequestGetSet } from "./request-get-set.js";
 import { router as dispatcherRouter } from './dispatcher/index.js';
 import { router as forControllerRouter } from './for-controller/index.js';
-import { router as jobRouter } from './job/index.js';
 import { LocalDispatcherAbstraction } from './local-dispatcher-abstraction.js';
 import { DispatchMonitor } from './dispatch-monitor.js';
 import { authorizationToUserLookupFactory } from '../auth-to-user-lookup-factory.js';
 import { getAuthorizationMiddleware } from '../auth-middleware.js';
 
-// DB settings come from a JSON file (default ./task-launcher-config.json, override with env var. CONFIG_FILE_PATH)
+// Load application configuration from JSON file (default ./batch-dispatcher-config.json, override with env var. CONFIG_FILE_PATH)
 const configFilePath = process.env.CONFIG_FILE_PATH ?? "batch-dispatcher-config.json";
 const appConfig = JSON.parse(fs.readFileSync(configFilePath, "utf8")) as AppConfig;
-
-const dbConfig = appConfig.dbConfig;
-if (!dbConfig) {
-    throw new Error("DB config is missing in the app config file.");
-}
-console.log(`Using DB type: ${dbConfig.type}, schema: ${dbConfig.schema}`);
-const jobDBPool = jobDBPoolFactory(dbConfig.type, dbConfig.poolConfig, dbConfig.schema);
 
 // web server configuration defaults and initialization
 ///////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -168,9 +159,7 @@ const authorizationMiddleware = getAuthorizationMiddleware(RequestGetSet, authTo
 
 app.use(authorizationMiddleware, (req: Request, res: Response, next: NextFunction) => {
     const req_gs = new RequestGetSet(req);
-    req_gs.jobDBPool = jobDBPool;
     req_gs.dispatcher = new LocalDispatcherAbstraction(dispatcher);
-    req_gs.defaultMostRecentJobsLimit = 300;
     next();
 });
 
@@ -208,9 +197,6 @@ dispatcherEventsConnector.setupExpressRouter(dispatcherRouter, "/events");
 // route /for-controller
 app.use('/for-controller', forControllerRouter);
 
-// route /job
-app.use('/job', jobRouter);
-
 // Start server
 const server = app.listen(PORT, LISTEN_HOST, () => {
     console.log(`Server running on http://${LISTEN_HOST}:${PORT}`);
@@ -237,8 +223,7 @@ for (const sig of ['SIGTERM', 'SIGINT'] as const) {
         const promise = Promise.all([
             serverClosedPromise,
             dispatcher.stop(),
-            dispatchMonitor.stop(),
-            jobDBPool.close()
+            dispatchMonitor.stop()
         ]);
         promise.then(() => {
             console.log(`Shutdown complete.`);

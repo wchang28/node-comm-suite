@@ -1,15 +1,8 @@
 import type { Request } from 'express';
-import type { IJobDBPool } from '../job-db-pool.js';
 import type { User, Job, NodeInfoRow, IDispatcherAbstraction, JobId } from '../types.js';
 
 export class RequestGetSet {
     constructor(private _request: Request) {
-    }
-    get jobDBPool(): IJobDBPool {
-        return (this._request as any as { jobDBPool: IJobDBPool }).jobDBPool;
-    }
-    set jobDBPool(pool: IJobDBPool) {
-        (this._request as any as { jobDBPool: IJobDBPool }).jobDBPool = pool;
     }
     get user(): User {
         return (this._request as any as { user: User }).user;
@@ -22,18 +15,6 @@ export class RequestGetSet {
     }
     set dispatcher(dispatcher: IDispatcherAbstraction) {
         (this._request as any as { dispatcher: IDispatcherAbstraction }).dispatcher = dispatcher;
-    }
-    get defaultMostRecentJobsLimit(): number {
-        return (this._request as any as { mostRecentJobsLimit: number }).mostRecentJobsLimit;
-    }
-    set defaultMostRecentJobsLimit(limit: number) {
-        (this._request as any as { mostRecentJobsLimit: number }).mostRecentJobsLimit = limit;
-    }
-    get job(): Job {
-        return (this._request as any as { job: Job }).job;
-    }
-    set job(job: Job) {
-        (this._request as any as { job: Job }).job = job;
     }
     get node(): NodeInfoRow {
         return (this._request as any as { node: NodeInfoRow }).node;

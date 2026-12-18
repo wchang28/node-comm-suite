@@ -1,4 +1,3 @@
-import type { DBConfig } from "../../db-types.js";
 import type { WebServerConfig, AuthConfig } from "../configs.js";
 
 export interface RequestConnectionConfig {
@@ -21,7 +20,6 @@ export interface NodesSystemLoadConfig {
 
 // Application configuration interface
 export interface AppConfig {
-    dbConfig: DBConfig;
     authConfig: AuthConfig;
     requestConnectionConfig?: RequestConnectionConfig;
     jobKillConfig?: JobKillConfig;
@@ -30,4 +28,4 @@ export interface AppConfig {
     webServerConfig?: WebServerConfig;
 }
 
-export { WebServerConfig, DBConfig };
+export { type WebServerConfig, type AuthConfig };
