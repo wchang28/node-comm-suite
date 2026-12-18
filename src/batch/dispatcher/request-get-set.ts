@@ -1,7 +1,6 @@
 import type { Request } from 'express';
 import type { IJobDBPool } from '../job-db-pool.js';
 import type { User, Job, NodeInfoRow, IDispatcherAbstraction, JobId } from '../types.js';
-import type { SelfFetchFunction } from '../types.js';
 
 export class RequestGetSet {
     constructor(private _request: Request) {

@@ -4,6 +4,7 @@ import { RequestGetSet } from '../request-get-set.js';
 import {jobDBPoolFactory} from '../../job-db-pool.js';
 import {error_message} from '../../../utils.js';
 import { RemoteDispatcherAbstraction } from '../remote-dispatcher-abstraction.js';
+import { createProxyMiddleware } from 'http-proxy-middleware';
 
 const router = express.Router();
 export { router };
@@ -14,7 +15,29 @@ router.get("/", (req: Request, res: Response) => {
     res.json({ poolId, poolName, baseUrl, platform  });
 });
 
-// establish proxy router to dispatcher
+const defaultFallbackUrl = `http://localhost:8080/dispatcher`;
+const proxyMiddleware = createProxyMiddleware<express.Request, express.Response>({
+    target: defaultFallbackUrl, // set default target in case dynamic routing fails
+    changeOrigin: true,
+    // dynamic routing to the target
+    router: async (req, res, options) => {
+        const { poolDef } = new RequestGetSet(req);
+        const target = (poolDef.baseUrl ? `${poolDef.baseUrl}/dispatcher` : defaultFallbackUrl);
+        return target;
+    },
+    on: {
+        proxyReq: (proxyReq, req, res) => {
+            const { authorizationForDispatcher } = new RequestGetSet(req);
+            proxyReq.setHeader("authorization", authorizationForDispatcher);
+        },
+        error: (err, req, res, target) => {
+            const response = res as express.Response;
+            response.status(500).setHeader('Content-Type', 'application/json').json({ message: error_message(err) });
+        }
+    }
+});
+
+router.use("/dispatcher", proxyMiddleware);
 
 router.use("/job", (req: Request, res: Response, next: NextFunction) => {
     try {

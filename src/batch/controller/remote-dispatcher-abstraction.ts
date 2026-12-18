@@ -8,7 +8,6 @@ import type {
     JobId,
     Authorization
 } from '../types.js';
-import {RequestGetSet} from './request-get-set.js';
 
 export class RemoteDispatcherAbstraction implements IDispatcherAbstraction {
     constructor(private readonly baseUrl: string, private readonly authorization: Authorization) {
