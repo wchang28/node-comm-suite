@@ -1,3 +1,4 @@
+import { url } from 'inspector/promises';
 import type {
     IDispatcherAbstraction,
     QueueJSON,
@@ -30,72 +31,60 @@ export class RemoteDispatcherAbstraction implements IDispatcherAbstraction {
     private getJobHomePath(jobId: JobId) {
         return `/for-controller/job/${jobId}`;
     }
-    enable() {
-        return new Promise<boolean>((resolve, reject) => {
-            reject(new Error("Not implemented"));
-        });
+    async enable() {
+        const path = `/dispatcher/enable`;
+        return (await this.fetchDispatcher<DispatcherJSON>(path)).states.enabled;
     }
-    disable() {
-        return new Promise<boolean>((resolve, reject) => {
-            reject(new Error("Not implemented"));
-        });        
+    async disable() {
+        const path = `/dispatcher/disable`;
+        return (await this.fetchDispatcher<DispatcherJSON>(path)).states.enabled;        
     }
-    isEnabled() {
-        return new Promise<boolean>((resolve, reject) => {
-            reject(new Error("Not implemented"));
-        });
+    async isEnabled() {
+        return (await this.toJSON()).states.enabled;
     }
-    closeQueue() {
-        return new Promise<boolean>((resolve, reject) => {
-            reject(new Error("Not implemented"));
-        });
+    async closeQueue() {
+        const path = `/dispatcher/queue/close`;
+        return (await this.fetchDispatcher<QueueJSON>(path)).closed;
     }
-    openQueue() {
-        return new Promise<boolean>((resolve, reject) => {
-            reject(new Error("Not implemented"));
-        });
+    async openQueue() {
+        const path = `/dispatcher/queue/open`;
+        return (await this.fetchDispatcher<QueueJSON>(path)).closed;
     }
-    isQueueClosed() {
-        return new Promise<boolean>((resolve, reject) => {
-            reject(new Error("Not implemented"));
-        });
+    async isQueueClosed() {
+        return (await this.queueJSON()).closed;
     }
-    queueJSON() {
-        return new Promise<QueueJSON>((resolve, reject) => {
-            reject(new Error("Not implemented"));
-        });
+    async queueJSON() {
+        const path = `/dispatcher/queue`;
+        return await this.fetchDispatcher<QueueJSON>(path);
     }
-    nodesTrackerJSON() {
-        return new Promise<NodesTrackerJSON>((resolve, reject) => {
-            reject(new Error("Not implemented"));
-        });
+    async nodesTrackerJSON() {
+        const path = `/dispatcher/node`;
+        return await this.fetchDispatcher<NodesTrackerJSON>(path);
     }
-    nodeJSON(nodeId: NodeId) {
-        return new Promise<NodeInfoRow | null>((resolve, reject) => {
-            reject(new Error("Not implemented"));
-        });
+    async nodeJSON(nodeId: NodeId) {
+        const path = `/dispatcher/node/${nodeId}`;
+        return await this.fetchDispatcher<NodeInfoRow | null>(path);
     }
     setNodesEnabled(nodeIds: NodeId[] | null, enabled: boolean) {
         return new Promise<void>((resolve, reject) => {
             reject(new Error("Not implemented"));
         });
     }
-    toJSON() {
-        return new Promise<DispatcherJSON>((resolve, reject) => {
-            reject(new Error("Not implemented"));
-        });
+    async toJSON() {
+        const path = `/dispatcher`;
+        return await this.fetchDispatcher<DispatcherJSON>(path);
     }
     async queueJob(jobId: JobId, numTasks: number) {
-        const url = `${this.getJobHomePath(jobId)}/enqueue`; 
+        const path = `${this.getJobHomePath(jobId)}/enqueue`; 
         await this.fetchDispatcher<any>(
-            url,
+            path,
             'POST',
             {"Content-Type": "application/json"},
             { numTasks }
         );
     }
     async killJob(jobId: JobId) {
-        const url = `${this.getJobHomePath(jobId)}/kill`;
-        await this.fetchDispatcher<any>(url);
+        const path = `${this.getJobHomePath(jobId)}/kill`;
+        await this.fetchDispatcher<any>(path);
     }
 }
