@@ -1,7 +1,7 @@
 import express from 'express';
 import {RequestGetSet} from '../../request-get-set.js';
 import {error_message} from '../../../../utils.js';
-import { router as objRouter, job_appendTasksPage, job_submit } from './obj-router.js';
+import { router as objRouter, MAX_TASKS_PER_PAGE, job_appendTasksPage, job_submit, queueClosedCheckMiddleware } from './obj-router.js';
 import {ObjectTransformStream} from "../../../../streams/object-transform-stream.js";
 import {PagifyStream} from "../../../../streams/pagification.js";
 import {parser} from 'stream-json';
@@ -33,7 +33,8 @@ async function createNewJob(req: express.Request, creatParams: CreateNewJobParam
     return await jobDBPool.createNewJob(user.id, user.name, description ?? null, tag ?? null);
 }
 
-router.put('/', express.json(), async (req, res) => {
+// create a new job
+router.put('/', express.json(), queueClosedCheckMiddleware, async (req, res) => {
     try {
         const job = await createNewJob(req, req.body as CreateNewJobParams);
         res.status(200).json(job);
@@ -42,7 +43,8 @@ router.put('/', express.json(), async (req, res) => {
     }
 });
 
-router.post("/submit", async (req, res) => {
+// one-shot job creation and submission
+router.post("/submit", queueClosedCheckMiddleware, async (req, res) => {
     const description = req.query.description as string | undefined;
     const tag = req.query.tag as string | undefined;
     const createParams: CreateNewJobParams = {description, tag};
@@ -61,7 +63,7 @@ router.post("/submit", async (req, res) => {
                 new ObjectTransformStream<{key: number, value: Task}, Task | null>(async (input) => {
                     return input.value ? input.value : null;
                 }),
-                new PagifyStream<Task|null>(100),
+                new PagifyStream<Task|null>(MAX_TASKS_PER_PAGE),
                 new ObjectTransformStream<(Task| null)[], number|null>(async (tsks) => {
                     try {
                         const tasks: Task[] = [];

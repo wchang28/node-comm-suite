@@ -12,9 +12,14 @@ router.get('/', (req, res) => {
     res.status(200).json(job);
 });
 
+export const MAX_TASKS_PER_PAGE = 100;
+
 export async function job_appendTasksPage(req: express.Request, jobId: JobId, tasks: Task[]) {
     if (!tasks || tasks.length === 0) {
         throw new Error('No tasks provided');
+    }
+    if (tasks.length > MAX_TASKS_PER_PAGE) {
+        throw new Error(`Cannot append more than ${MAX_TASKS_PER_PAGE} tasks per page`);
     }
     const {jobDBPool} = new RequestGetSet(req);
     return await jobDBPool.appendTasksPageToJob(jobId, tasks);
@@ -27,7 +32,21 @@ export async function job_submit(req: express.Request, job: Job) {
     await dispatcher.queueJob(jobId, numTasks); // Queue the job for processing
 }
 
-router.post("/append-tasks-page", express.json(), async (req, res) => {
+export const queueClosedCheckMiddleware = async (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    const {dispatcher} = new RequestGetSet(req);
+    try {
+        const queueIsClosed = await dispatcher.isQueueClosed();
+        if (queueIsClosed) {
+            res.status(403).json({message: 'Queue is currently closed'});
+        } else {
+            next();
+        }
+    } catch (error) {
+        res.status(500).json({message: error_message(error)});
+    }
+};
+
+router.post("/append-tasks-page", express.json(), queueClosedCheckMiddleware, async (req, res) => {
     try {
         const tasks = req.body as Task[];
         const {job} = new RequestGetSet(req);
@@ -38,7 +57,8 @@ router.post("/append-tasks-page", express.json(), async (req, res) => {
     }
 });
 
-router.get("/submit", async (req, res) => {
+// submit a job for processing
+router.get("/submit", queueClosedCheckMiddleware, async (req, res) => {
     try {
         const {job} = new RequestGetSet(req);
         await job_submit(req, job);
