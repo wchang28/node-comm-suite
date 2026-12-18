@@ -228,9 +228,9 @@ export interface IDispatcherAbstraction {
     nodesTrackerJSON(): Promise<NodesTrackerJSON>; // return the JSON representation of the nodes tracker
     nodeJSON(nodeId: NodeId): Promise<NodeInfoRow | null>; // return the JSON representation of the specified node
     setNodesEnabled(nodeIds: NodeId[] | null, enabled: boolean): Promise<void>; // enable or disable multiple nodes by their IDs, or all nodes if nodeIds is null or empty
+    toJSON(): Promise<DispatcherJSON>; // return the JSON representation of the dispatcher
     queueJob(jobId: JobId, numTasks: number): Promise<void>; // queue a job with the given number of tasks
     killJob(jobId: JobId): Promise<void>; // kill the specified job
-    toJSON(): Promise<DispatcherJSON>; // return the JSON representation of the dispatcher
 }
 
 export type Authorization = string;
