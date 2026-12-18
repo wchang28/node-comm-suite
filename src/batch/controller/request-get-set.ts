@@ -7,6 +7,12 @@ import {PoolDef} from './types.js';
 export class RequestGetSet {
     constructor(private _request: Request) {
     }
+    get poolDefsFilePath(): string {
+        return (this._request as any as { poolDefsFilePath: string }).poolDefsFilePath;
+    }
+    set poolDefsFilePath(path: string) {
+        (this._request as any as { poolDefsFilePath: string }).poolDefsFilePath = path;
+    }
     get jobDBPool(): IJobDBPool {
         return (this._request as any as { jobDBPool: IJobDBPool }).jobDBPool;
     }

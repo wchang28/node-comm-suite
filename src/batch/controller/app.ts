@@ -11,6 +11,12 @@ import { router as poolRouter } from './pool/index.js';
 const configFilePath = process.env.CONFIG_FILE_PATH ?? "batch-controller-config.json";
 const appConfig = JSON.parse(fs.readFileSync(configFilePath, "utf8")) as AppConfig;
 
+const poolDefsFilePath = process.env.POOL_DEFS_FILE_PATH ?? "batch-pool-defs.json";
+if (!fs.existsSync(poolDefsFilePath)) {
+    throw new Error(`Pool definitions file not found: ${poolDefsFilePath}`);
+}
+console.log(`poolDefsFilePath=${poolDefsFilePath}`);
+
 // web server configuration defaults and initialization
 ///////////////////////////////////////////////////////////////////////////////////////////////////////
 const DEFAULT_LISTEN_PORT: number = 4040;
@@ -54,6 +60,7 @@ const authorizationMiddleware = getAuthorizationMiddleware(RequestGetSet, authTo
 
 app.use(authorizationMiddleware, (req: Request, res: Response, next: NextFunction) => {
     const req_gs = new RequestGetSet(req);
+    req_gs.poolDefsFilePath = poolDefsFilePath;
     req_gs.defaultMostRecentJobsLimit = 300;
     req_gs.fetchSelf = (path: string, init?: RequestInit) => {
         if (req.headers.authorization) {
