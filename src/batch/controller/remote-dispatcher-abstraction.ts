@@ -19,7 +19,6 @@ export class RemoteDispatcherAbstraction implements IDispatcherAbstraction {
             Object.entries(params).forEach(([key, value]) => url.searchParams.append(key, value));
         }
         const fetchUrl = url.toString();
-        console.log(`Fetching URL: ${fetchUrl}`);
         return fetch(fetchUrl, {
             method,
             headers: {
