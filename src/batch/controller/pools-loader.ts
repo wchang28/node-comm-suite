@@ -164,7 +164,7 @@ class PoolsLoader extends EventEmitter implements IPoolsLoader {
         const poolDef = await this.getPoolDef(poolId);
         return this.poolDefToJSON(poolDef);
     }
-    async getJobDBPool(poolId: PoolId): Promise<IJobDBPool> {
+    async getJobDBPool(poolId: PoolId) {
         await this.forIdle();
         if (!this._jobDBPools[poolId]) {
             throw new Error(`Job DB pool for poolId ${poolId} not found`);
