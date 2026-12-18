@@ -1,8 +1,10 @@
 import {Client} from "../../sse-request/client.js";
 import { QueueJSON, NodesTrackerJSON, DispatcherStates, JobKillStatRow } from "../types.js";
 
-const ACCESS_TOKEN = process.env.ACCESS_TOKEN || null;
 const EVENT_URL = process.env.EVENT_URL || "http://localhost:8080/dispatcher/events";
+const ACCESS_TOKEN = process.env.ACCESS_TOKEN || null;
+
+console.log(`EVENT_URL=${EVENT_URL}`);
 
 const client = new Client(EVENT_URL, ACCESS_TOKEN);
 client.on("ready", () => {
