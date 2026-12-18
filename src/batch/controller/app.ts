@@ -148,7 +148,8 @@ for (const sig of ['SIGTERM', 'SIGINT'] as const) {
             });
         });
         const promise = Promise.all([
-            serverClosedPromise
+            serverClosedPromise,
+            poolsLoader.close()
         ]);
         promise.then(() => {
             console.log(`Shutdown complete.`);
