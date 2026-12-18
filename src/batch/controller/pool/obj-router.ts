@@ -40,31 +40,6 @@ function getProxyToDispatcher(dispatcherPath: string) {
 
 router.use("/me", getProxyToDispatcher("/me"));
 router.use("/dispatcher", getProxyToDispatcher("/dispatcher"));
-/*
-const defaultFallbackUrl = `http://localhost:8080/dispatcher`;
-const proxyMiddleware = createProxyMiddleware<express.Request, express.Response>({
-    target: defaultFallbackUrl, // set default target in case dynamic routing fails
-    changeOrigin: true,
-    // dynamic routing to the target
-    router: async (req, res, options) => {
-        const { poolDef } = new RequestGetSet(req);
-        const target = (poolDef.baseUrl ? `${poolDef.baseUrl}/dispatcher` : defaultFallbackUrl);
-        return target;
-    },
-    on: {
-        proxyReq: (proxyReq, req, res) => {
-            const { authorizationForDispatcher } = new RequestGetSet(req);
-            proxyReq.setHeader("authorization", authorizationForDispatcher);
-        },
-        error: (err, req, res, target) => {
-            const response = res as express.Response;
-            response.status(500).setHeader('Content-Type', 'application/json').json({ message: error_message(err) });
-        }
-    }
-});
-
-router.use("/dispatcher", proxyMiddleware);
-*/
 
 router.use("/job", (req: Request, res: Response, next: NextFunction) => {
     try {
