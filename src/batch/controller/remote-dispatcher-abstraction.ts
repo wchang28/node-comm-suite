@@ -5,23 +5,22 @@ import type {
     NodeId,
     NodeInfoRow,
     DispatcherJSON,
-    JobId
+    JobId,
+    Authorization
 } from '../types.js';
-import express from 'express';
 import {RequestGetSet} from './request-get-set.js';
 
 export class RemoteDispatcherAbstraction implements IDispatcherAbstraction {
-    constructor(private readonly baseUrl: string, private readonly _req: express.Request) {
-    }
-    private get authorization() {
-        return new RequestGetSet(this._req).authorizationForDispatcher;
+    constructor(private readonly baseUrl: string, private readonly authorization: Authorization) {
     }
     private fetchDispatcher<T>(path: string, method: string = 'GET', headers: Record<string, string> = {}, body?:any, params?: Record<string, string>) {
         const url = new URL(`${this.baseUrl}${path}`);
         if (params) {
             Object.entries(params).forEach(([key, value]) => url.searchParams.append(key, value));
         }
-        return fetch(url.toString(), {
+        const fetchUrl = url.toString();
+        console.log(`Fetching URL: ${fetchUrl}`);
+        return fetch(fetchUrl, {
             method,
             headers: {
                 'Authorization': this.authorization,
@@ -89,14 +88,16 @@ export class RemoteDispatcherAbstraction implements IDispatcherAbstraction {
         });
     }
     async queueJob(jobId: JobId, numTasks: number) {
+        const url = `${this.getJobHomePath(jobId)}/enqueue`; 
         await this.fetchDispatcher<any>(
-            `${this.getJobHomePath(jobId)}/enqueue`,
+            url,
             'POST',
             {"Content-Type": "application/json"},
             { numTasks }
         );
     }
     async killJob(jobId: JobId) {
-        await this.fetchDispatcher<any>(`${this.getJobHomePath(jobId)}/kill`);
+        const url = `${this.getJobHomePath(jobId)}/kill`;
+        await this.fetchDispatcher<any>(url);
     }
 }

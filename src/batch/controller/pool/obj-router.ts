@@ -23,7 +23,7 @@ router.use("/job", (req: Request, res: Response, next: NextFunction) => {
         const {baseUrl, dbConfig} = poolDef;
         const { type, poolConfig, schema } = dbConfig;
         req_gs.jobDBPool = jobDBPoolFactory(type, poolConfig, schema);
-        req_gs.dispatcher = new RemoteDispatcherAbstraction(baseUrl, req);
+        req_gs.dispatcher = new RemoteDispatcherAbstraction(baseUrl, req_gs.authorizationForDispatcher);
         next();
     } catch (error) {
         res.status(500).json({ message: error_message(error) });
