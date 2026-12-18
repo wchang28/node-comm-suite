@@ -1,4 +1,3 @@
-import { ConnectionId } from "../sse-server.js";
 import type { GenericUser } from "../types.js";
 
 export type JobId = string;

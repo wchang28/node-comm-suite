@@ -1,9 +1,10 @@
 
 import type { IAuthorizationToUserLookup } from './types.js';
 import { FetchBasedAuthorizationToUserLookup } from './fetch-based-auth-to-user-lookup.js';
+import { UserJSONEncodedInBearerToken } from './user-json-encoded-in-bearer-token.js';
 import { parseHandlerUrn } from '../utils.js';
 
-export type SupportedHandler = 'fetch-based-auth-to-user-lookup';
+export type SupportedHandler = 'fetch-based-auth-to-user-lookup' | 'user-json-encoded-in-bearer-token';
 
 export function authorizationToUserLookupFactory(urn: string): IAuthorizationToUserLookup {
     const { handler: handlerString, params } = parseHandlerUrn(urn);
@@ -16,6 +17,10 @@ export function authorizationToUserLookupFactory(urn: string): IAuthorizationToU
         }
         console.log(`Creating FetchBasedAuthorizationToUserLookup with baseUrl: ${baseUrl}`);
         return new FetchBasedAuthorizationToUserLookup(baseUrl);
+    }
+    else if (handler === "user-json-encoded-in-bearer-token") {
+        console.log(`Creating UserJSONEncodedInBearerToken`);
+        return new UserJSONEncodedInBearerToken();
     }
     throw new Error(`Unknown handler: ${handler}`);
 }

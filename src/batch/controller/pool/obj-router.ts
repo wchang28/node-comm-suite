@@ -1,0 +1,21 @@
+import express, {Request, Response, NextFunction} from 'express';
+import { router as jobRouter } from './job/index.js';
+import { RequestGetSet } from '../request-get-set.js';
+import {jobDBPoolFactory} from '../../job-db-pool.js';
+
+const router = express.Router();
+export { router };
+
+router.get("/", (req: Request, res: Response) => {
+    const {poolDef} = new RequestGetSet(req);
+    res.status(200).json(poolDef);
+});
+
+router.use("/job", (req: Request, res: Response, next: NextFunction) => {
+    const req_gs = new RequestGetSet(req);
+    const {poolDef} = req_gs;
+    const {dbConfig} = poolDef;
+    const { type, poolConfig, schema } = dbConfig;
+    req_gs.jobDBPool = jobDBPoolFactory(type, poolConfig, schema);
+    next();
+}, jobRouter);

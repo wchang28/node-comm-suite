@@ -6,6 +6,7 @@ import type { WebServerConfig, AppConfig } from './app-config.js';
 import { authorizationToUserLookupFactory } from '../auth-to-user-lookup-factory.js';
 import { RequestGetSet } from './request-get-set.js';
 import { getAuthorizationMiddleware } from '../../batch/auth-middleware.js';
+import { router as poolRouter } from './pool/index.js';
 
 const configFilePath = process.env.CONFIG_FILE_PATH ?? "batch-controller-config.json";
 const appConfig = JSON.parse(fs.readFileSync(configFilePath, "utf8")) as AppConfig;
@@ -51,17 +52,31 @@ app.get('/health', (req: Request, res: Response) => {
 const authToUserLookup = authorizationToUserLookupFactory(AUTH_TO_USER_LOOKUP_URN);
 const authorizationMiddleware = getAuthorizationMiddleware(RequestGetSet, authToUserLookup);
 
-app.use(authorizationMiddleware);
+app.use(authorizationMiddleware, (req: Request, res: Response, next: NextFunction) => {
+    const req_gs = new RequestGetSet(req);
+    req_gs.defaultMostRecentJobsLimit = 300;
+    req_gs.fetchSelf = (path: string, init?: RequestInit) => {
+        if (req.headers.authorization) {
+            if (!init) init = {};
+            if (!init.headers) init.headers = {};
+            (init.headers as Record<string, string>)['Authorization'] = req.headers.authorization;
+        }
+        return fetchSelf(path, init);
+    };
+    next();
+});
 
 app.get("/me", (req: Request, res: Response) => {
     const {user} = new RequestGetSet(req);
     res.json(user);
 });
 
+// route /pool
+app.use('/pool', poolRouter);
+
 // Start server
 const server = app.listen(PORT, LISTEN_HOST, () => {
     console.log(`Server running on http://${LISTEN_HOST}:${PORT}`);
-    //console.log(`Dispatcher monitor SSE endpoint: http://${LISTEN_HOST}:${PORT}/dispatcher/events`);
     console.log(`Health check: http://${LISTEN_HOST}:${PORT}/health`);
 });
 

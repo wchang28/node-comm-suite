@@ -20,6 +20,7 @@ import { router as jobRouter } from './job/index.js';
 import { LocalDispatcherAbstraction } from './local-dispatcher-abstraction.js';
 import { DispatchMonitor } from './dispatch-monitor.js';
 import { authorizationToUserLookupFactory } from '../auth-to-user-lookup-factory.js';
+import { getAuthorizationMiddleware } from '../auth-middleware.js';
 
 // DB settings come from a JSON file (default ./task-launcher-config.json, override with env var. CONFIG_FILE_PATH)
 const configFilePath = process.env.CONFIG_FILE_PATH ?? "batch-dispatcher-config.json";
@@ -163,37 +164,13 @@ app.use('/task-launcher', taskLauncherRouter);
 nodesConnectionManager.setupExpressRouter(taskLauncherRouter, "/events");
 
 const authToUserLookup = authorizationToUserLookupFactory(AUTH_TO_USER_LOOKUP_URN);
-const authorizationMiddleware = async (req: Request, res: Response, next: NextFunction) => {
-    const authHeader = req.headers.authorization || "";
-    try {
-        if (!authHeader) {
-            throw new Error("Missing Authorization header");
-        }
-        const user = await authToUserLookup.lookupForUser(authHeader);
-        if (!user) {
-            throw new Error("Unauthorized");
-        }
-        const req_gs = new RequestGetSet(req);
-        req_gs.user = user;
-        next();
-    } catch(err) {
-        res.status(401).json({ message: 'Unauthorized' });
-    }
-};
+const authorizationMiddleware = getAuthorizationMiddleware(RequestGetSet, authToUserLookup);
 
 app.use(authorizationMiddleware, (req: Request, res: Response, next: NextFunction) => {
     const req_gs = new RequestGetSet(req);
     req_gs.jobDBPool = jobDBPool;
     req_gs.dispatcher = new LocalDispatcherAbstraction(dispatcher);
     req_gs.defaultMostRecentJobsLimit = 300;
-    req_gs.fetchSelf = (path: string, init?: RequestInit) => {
-        if (req.headers.authorization) {
-            if (!init) init = {};
-            if (!init.headers) init.headers = {};
-            (init.headers as Record<string, string>)['Authorization'] = req.headers.authorization;
-        }
-        return fetchSelf(path, init);
-    };
     next();
 });
 
@@ -246,38 +223,6 @@ const server = app.listen(PORT, LISTEN_HOST, () => {
 server.timeout = 0;
 server.requestTimeout = 0;
 server.headersTimeout = 0;
-
-/**
- * Send an HTTP request to this express app itself.
- * @param path request path, e.g. "/health" or "/job/23"
- * @param init standard fetch options (method, headers, body, signal, ...)
- */
-async function fetchSelf(path: string, init?: RequestInit): Promise<globalThis.Response> {
-    if (!server.listening) {
-        await new Promise<void>((resolve, reject) => {
-            server.once('listening', resolve);
-            server.once('error', reject);
-        });
-    }
-    const addr = server.address();
-    if (!addr || typeof addr === 'string') {
-        throw new Error(`Unsupported server address: ${addr}`);
-    }
-    // a wildcard bind address (0.0.0.0 / ::) isn't a valid target; use loopback instead
-    const host = (addr.address === '0.0.0.0' || addr.address === '::')
-        ? '127.0.0.1'
-        : (addr.family === 'IPv6' ? `[${addr.address}]` : addr.address);
-    const url = new URL(path, `http://${host}:${addr.port}`);
-    return fetch(url, init);
-}
-
-/*
-// example usage
-fetchSelf('/health')
-    .then((res) => res.json())
-    .then((body) => console.log(`fetchSelf /health:`, JSON.stringify(body)))
-    .catch((err) => console.error(`fetchSelf /health failed:`, err));
-*/
 
 for (const sig of ['SIGTERM', 'SIGINT'] as const) {
     process.once(sig, () => {

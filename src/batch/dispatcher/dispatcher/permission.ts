@@ -1,6 +1,6 @@
 import express from 'express';
 import { RequestGetSet } from '../request-get-set.js';
-import { PoolPermission } from '../pool-permission.js';
+import { PoolPermission } from '../../pool-permission.js';
 
 export const dispatcherControlPermissionMiddleware = (req: express.Request, res: express.Response, next: express.NextFunction) => {
     const {user} = new RequestGetSet(req);

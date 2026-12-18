@@ -60,5 +60,6 @@ counter*.json
 route-map*.json
 static-tokens*.json
 stderr*.log
-batch-task-launcher-config*.json
+batch-controller-config*.json
 batch-dispatcher-config*.json
+batch-task-launcher-config*.json

@@ -48,10 +48,4 @@ export class RequestGetSet {
     set jobId(jobId: JobId) {
         (this._request as any as { jobId: JobId }).jobId = jobId;
     }
-    get fetchSelf(): SelfFetchFunction {
-        return (this._request as any as { fetchSelf: SelfFetchFunction }).fetchSelf;
-    }
-    set fetchSelf(fetchSelf: SelfFetchFunction) {
-        (this._request as any as { fetchSelf: SelfFetchFunction }).fetchSelf = fetchSelf;
-    }
 }

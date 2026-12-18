@@ -1,4 +1,4 @@
-import { Job, User } from '../types.js';
+import { Job, User } from './types.js';
 
 export class PoolPermission {
     constructor(public user: User) {
