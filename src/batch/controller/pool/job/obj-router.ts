@@ -8,32 +8,29 @@ const router = express.Router();
 export { router };
 
 router.get('/', (req, res) => {
-    const req_gs = new RequestGetSet(req);
-    res.status(200).json(req_gs.job);
+    const {job} = new RequestGetSet(req);
+    res.status(200).json(job);
 });
 
 export async function job_appendTasksPage(req: express.Request, jobId: JobId, tasks: Task[]) {
     if (!tasks || tasks.length === 0) {
         throw new Error('No tasks provided');
     }
-    const req_gs = new RequestGetSet(req);
-    const {jobDBPool} = req_gs;
+    const {jobDBPool} = new RequestGetSet(req);
     return await jobDBPool.appendTasksPageToJob(jobId, tasks);
 }
 
+// Submit a job for processing
 export async function job_submit(req: express.Request, job: Job) {
-    const req_gs = new RequestGetSet(req);
-    const {dispatcher} = req_gs;
-    const jobId = job.jobId;
-    const numTasks = job.numTasks;
+    const {dispatcher} = new RequestGetSet(req);
+    const {jobId, numTasks} = job;
     await dispatcher.queueJob(jobId, numTasks); // Queue the job for processing
 }
 
 router.post("/append-tasks-page", express.json(), async (req, res) => {
     try {
-        const tasks: Task[] = req.body;
-        const req_gs = new RequestGetSet(req);
-        const {job} = req_gs;
+        const tasks = req.body as Task[];
+        const {job} = new RequestGetSet(req);
         const updatedJob = await job_appendTasksPage(req, job.jobId, tasks);
         res.status(200).json(updatedJob);
     } catch (error) {
@@ -43,8 +40,7 @@ router.post("/append-tasks-page", express.json(), async (req, res) => {
 
 router.get("/submit", async (req, res) => {
     try {
-        const req_gs = new RequestGetSet(req);
-        const {job} = req_gs;
+        const {job} = new RequestGetSet(req);
         await job_submit(req, job);
         res.status(200).json(job);
     } catch (error) {
@@ -53,8 +49,7 @@ router.get("/submit", async (req, res) => {
 });
 
 const killJobPermissionMiddleware = (req: express.Request, res: express.Response, next: express.NextFunction) => {
-    const req_gs = new RequestGetSet(req);
-    const {user, job} = req_gs;
+    const {user, job} = new RequestGetSet(req);
     if (!user || !(new PoolPermission(user).canKillJob(job))) {
         return res.status(403).json({message: 'Permission denied'});
     }
@@ -66,8 +61,7 @@ const killJobPermissionMiddleware = (req: express.Request, res: express.Response
 
 router.get("/kill", killJobPermissionMiddleware, async (req, res) => {
     try {
-        const req_gs = new RequestGetSet(req);
-        const {job, user, jobDBPool, dispatcher} = req_gs;
+        const {job, user, jobDBPool, dispatcher} = new RequestGetSet(req);
         await jobDBPool.abortJob(user.id, user.name, job.jobId);
         await dispatcher.killJob(job.jobId);
         const killedJob = await jobDBPool.getJob(job.jobId);
@@ -79,8 +73,7 @@ router.get("/kill", killJobPermissionMiddleware, async (req, res) => {
 
 router.get("/trigger-kill", killJobPermissionMiddleware, async (req, res) => {
     try {
-        const req_gs = new RequestGetSet(req);
-        const {job, user, jobDBPool, dispatcher} = req_gs;
+        const {job, user, jobDBPool, dispatcher} = new RequestGetSet(req);
         const abortedJob = await jobDBPool.abortJob(user.id, user.name, job.jobId);
         dispatcher.killJob(job.jobId);
         res.status(200).json(abortedJob);
@@ -91,8 +84,7 @@ router.get("/trigger-kill", killJobPermissionMiddleware, async (req, res) => {
 
 router.get("/resubmit", async (req, res) => {
     try {
-        const req_gs = new RequestGetSet(req);
-        const {job, user, jobDBPool} = req_gs;
+        const {job, user, jobDBPool} = new RequestGetSet(req);
         const failedTasksOnly = (req.query.failedTasksOnly === 'true');
         const newJob = await jobDBPool.replicateJob(user.id, user.name, job.jobId, failedTasksOnly);
         await job_submit(req, newJob);
