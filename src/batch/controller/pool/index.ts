@@ -1,5 +1,5 @@
 import express, {Request, Response, NextFunction} from 'express';
-import fs from 'node:fs';
+import {promises as fs} from 'node:fs';
 import { router as objRouter } from './obj-router.js';
 import { RequestGetSet } from '../request-get-set.js';
 import { PoolId, PoolDef } from '../types.js';
@@ -14,22 +14,25 @@ function getPoolDefs() {
     return pools.map(({poolId, poolName, baseUrl, platform}) => ({ poolId, poolName, baseUrl, platform }));
 }
 
-function loadPoolDefs(poolDefsFilePath: string) {
-    if (!fs.existsSync(poolDefsFilePath)) {
-        throw new Error(`Pool definitions file not found: ${poolDefsFilePath}`);
+async function loadPoolDefs(poolDefsFilePath: string) {
+    try {
+        await fs.access(poolDefsFilePath);
+        const parsedPools = JSON.parse(await fs.readFile(poolDefsFilePath, "utf8")) as PoolDef[];
+        pools = parsedPools;
+        poolMap = {};
+        pools.forEach(pool => {
+            poolMap[pool.poolId] = pool;
+        });
+    } catch (error) {
+        console.error(`Failed to load pool definitions from ${poolDefsFilePath}: ${error}`);
+        throw error;
     }
-    const parsedPools = JSON.parse(fs.readFileSync(poolDefsFilePath, "utf8")) as PoolDef[];
-    pools = parsedPools;
-    poolMap = {};
-    pools.forEach(pool => {
-        poolMap[pool.poolId] = pool;
-    });
 }
 
-router.use((req: Request, res: Response, next: NextFunction) => {
+router.use(async (req: Request, res: Response, next: NextFunction) => {
     if (pools.length === 0) {
         const { poolDefsFilePath } = new RequestGetSet(req);
-        loadPoolDefs(poolDefsFilePath);
+        await loadPoolDefs(poolDefsFilePath);
     }
     next();
 });
@@ -38,9 +41,9 @@ router.get("/", (req: Request, res: Response) => {
     res.json(getPoolDefs());
 });
 
-router.get("/reload", (req: Request, res: Response) => {
+router.get("/reload", async (req: Request, res: Response) => {
     const { poolDefsFilePath } = new RequestGetSet(req);
-    loadPoolDefs(poolDefsFilePath);
+    await loadPoolDefs(poolDefsFilePath);
     res.json(getPoolDefs());
 });
 
