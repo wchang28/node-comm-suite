@@ -16,8 +16,11 @@ if (!dbConfig) {
 console.log(`Using DB type: ${dbConfig.type}, schema: ${dbConfig.schema}`);
 const dbPool = createDBPool(dbConfig.type, dbConfig.poolConfig, dbConfig.schema);
 
-const DEFAULT_DISPATCHER_CONFIG: DispatcherConfig = { sseUrl: "http://127.0.0.1:8080/task-launcher/events" };
+const DEFAULT_DISPATCHER_SSE_URL = "http://localhost:8080/task-launcher/events"
+const DEFAULT_DISPATCHER_CONFIG: DispatcherConfig = { sseUrl: DEFAULT_DISPATCHER_SSE_URL };
 const dispatcherConfig = appConfig.dispatcherConfig ?? DEFAULT_DISPATCHER_CONFIG;
+const dispatcherSSEUrl = dispatcherConfig.sseUrl ?? DEFAULT_DISPATCHER_SSE_URL;
+console.log(`dispatcher SSE URL=${dispatcherSSEUrl}`);
 
 const DEFAULT_TASK_SLOTS_CONFIG: TaskSlotsConfig = { reservedCPUs: 2, allocatedTaskSlots: null };
 const taskSlotsConfig = appConfig.taskSlotConfig ?? DEFAULT_TASK_SLOTS_CONFIG;
@@ -42,7 +45,7 @@ const LISTEN_HOST = webServerConfig.listenHost ?? DEFAULT_LISTEN_HOST;
 const PORT = webServerConfig.listenPort ?? DEFAULT_LISTEN_PORT;
 
 const app = new TaskLauncherApp(
-    dispatcherConfig.sseUrl,
+    dispatcherSSEUrl,
     dbPool,
     systemLoadingLogger,
     LISTEN_HOST,
