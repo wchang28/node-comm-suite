@@ -3,57 +3,31 @@ import {promises as fs} from 'node:fs';
 import { router as objRouter } from './obj-router.js';
 import { RequestGetSet } from '../request-get-set.js';
 import { PoolId, PoolDef } from '../types.js';
+import { getPoolsLoader } from '../pools-loader.js';
 
 const router = express.Router();
 export { router };
 
-let pools: PoolDef[] = [];
-let poolMap: Record<PoolId, PoolDef> = {};
-
-function getPoolDefs() {
-    return pools.map(({poolId, poolName, dispatcherBaseUrl, platform}) => ({ poolId, poolName, dispatcherBaseUrl, platform }));
-}
-
-async function loadPoolDefs(poolDefsFilePath: string) {
-    try {
-        await fs.access(poolDefsFilePath);
-        const parsedPools = JSON.parse(await fs.readFile(poolDefsFilePath, "utf8")) as PoolDef[];
-        pools = parsedPools;
-        poolMap = {};
-        pools.forEach(pool => {
-            poolMap[pool.poolId] = pool;
-        });
-    } catch (error) {
-        console.error(`Failed to load pool definitions from ${poolDefsFilePath}: ${error}`);
-        throw error;
-    }
-}
-
-router.use(async (req: Request, res: Response, next: NextFunction) => {
-    if (pools.length === 0) {
-        const { poolDefsFilePath } = new RequestGetSet(req);
-        await loadPoolDefs(poolDefsFilePath);
-    }
-    next();
-});
-
-router.get("/", (req: Request, res: Response) => {
-    res.json(getPoolDefs());
+router.get("/", async (req: Request, res: Response) => {
+    const poolsLoader = getPoolsLoader();
+    res.json(await poolsLoader.getJSON());
 });
 
 router.get("/reload", async (req: Request, res: Response) => {
     const { poolDefsFilePath } = new RequestGetSet(req);
-    await loadPoolDefs(poolDefsFilePath);
-    res.json(getPoolDefs());
+    const poolsLoader = getPoolsLoader();
+    await poolsLoader.load(poolDefsFilePath);
+    res.json(await poolsLoader.getJSON());
 });
 
-router.use("/:poolId", (req: Request, res: Response, next: NextFunction) => {
+router.use("/:poolId", async (req: Request, res: Response, next: NextFunction) => {
     const poolId = req.params.poolId as PoolId;
-    if (!poolMap[poolId]) {
+    const validPool = await getPoolsLoader().isValidPool(poolId);
+    if (!validPool) {
         res.status(404).json({ message: `Pool not found: ${poolId}` });
     } else {
         const req_gs = new RequestGetSet(req);
-        req_gs.poolDef = poolMap[poolId];
+        req_gs.poolId = poolId;
         next();
     }
 }, objRouter);

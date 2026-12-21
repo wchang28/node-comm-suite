@@ -26,6 +26,7 @@ export interface IPoolsLoader {
     getPoolDef(poolId: PoolId): Promise<PoolDef>;
     getPoolJSON(poolId: PoolId): Promise<PoolJSON>;
     getJobDBPool(poolId: PoolId): Promise<IJobDBPool>;
+    isValidPool(poolId: PoolId): Promise<boolean>;
     on<K extends keyof PoolsLoaderEvents>(
         event: K,
         listener: PoolsLoaderEvents[K]
@@ -42,7 +43,7 @@ export interface IPoolsLoader {
 
 class PoolsLoader extends EventEmitter implements IPoolsLoader {
     private _idle: boolean = true;
-    private _pools: PoolDef[] = [];
+    private _poolDefs: PoolDef[] = [];
     private _poolDefMap: Record<PoolId, PoolDef> = {};
     private _jobDBPools: Record<PoolId, IJobDBPool> = {};
     constructor() {
@@ -93,7 +94,7 @@ class PoolsLoader extends EventEmitter implements IPoolsLoader {
         }
     }
     private async cleanUpImpl() {
-        this._pools = [];
+        this._poolDefs = [];
         this._poolDefMap = {};
         const ps: Promise<void>[] = [];
         for (const poolId in this._jobDBPools) {
@@ -107,12 +108,12 @@ class PoolsLoader extends EventEmitter implements IPoolsLoader {
         try {
             await fs.access(poolDefsFilePath);
             const parsedPools = JSON.parse(await fs.readFile(poolDefsFilePath, "utf8")) as PoolDef[];
-            this._pools = parsedPools;
+            this._poolDefs = parsedPools;
             this._poolDefMap = {};
-            this._pools.forEach(poolDef => {
+            this._poolDefs.forEach(poolDef => {
                 this._poolDefMap[poolDef.poolId] = poolDef;
             });
-            this._pools.forEach(poolDef => {
+            this._poolDefs.forEach(poolDef => {
                 const {type, poolConfig, schema} = poolDef.dbConfig;
                 this._jobDBPools[poolDef.poolId] = jobDBPoolFactory(type, poolConfig, schema);
             });
@@ -135,7 +136,7 @@ class PoolsLoader extends EventEmitter implements IPoolsLoader {
             this.safeEmit("loading");
             await this.cleanUpImpl();
             await this.loadPoolDefsImpl(poolDefsFilePath);
-            this.safeEmit("loaded", this._pools);
+            this.safeEmit("loaded", this._poolDefs);
         } finally {
             this.idle = true;
         }
@@ -151,7 +152,7 @@ class PoolsLoader extends EventEmitter implements IPoolsLoader {
     }
     async getJSON() {
         await this.forIdle();
-        return this._pools.map(poolDef => this.poolDefToJSON(poolDef));
+        return this._poolDefs.map(poolDef => this.poolDefToJSON(poolDef));
     }
     async getPoolDef(poolId: PoolId) {
         await this.forIdle();
@@ -170,6 +171,10 @@ class PoolsLoader extends EventEmitter implements IPoolsLoader {
             throw new Error(`Job DB pool for poolId ${poolId} not found`);
         }
         return this._jobDBPools[poolId];
+    }
+    async isValidPool(poolId: PoolId) {
+        await this.forIdle();
+        return !!this._poolDefMap[poolId];
     }
     async close() {
         await this.forIdle();

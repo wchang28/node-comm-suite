@@ -2,7 +2,7 @@ import type { Request } from 'express';
 import type { IJobDBPool } from '../job-db-pool.js';
 import type { User, Job, IDispatcherAbstraction, Authorization, SelfFetchFunction} from '../types.js';
 import { UserJSONEncodedInBearerToken } from '../user-json-encoded-in-bearer-token.js';
-import {PoolDef} from './types.js';
+import {PoolId} from './types.js';
 
 export class RequestGetSet {
     constructor(private _request: Request) {
@@ -40,11 +40,11 @@ export class RequestGetSet {
     set defaultMostRecentJobsLimit(limit: number) {
         (this._request as any as { mostRecentJobsLimit: number }).mostRecentJobsLimit = limit;
     }
-    get poolDef(): PoolDef {
-        return (this._request as any as { poolDef: PoolDef }).poolDef;
+    get poolId(): PoolId {
+        return (this._request as any as { poolId: PoolId }).poolId;
     }
-    set poolDef(poolDef: PoolDef) {
-        (this._request as any as { poolDef: PoolDef }).poolDef = poolDef;
+    set poolId(poolId: PoolId) {
+        (this._request as any as { poolId: PoolId }).poolId = poolId;
     }
     get job(): Job {
         return (this._request as any as { job: Job }).job;

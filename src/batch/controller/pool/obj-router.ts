@@ -1,7 +1,7 @@
 import express, {Request, Response, NextFunction} from 'express';
 import { router as jobRouter } from './job/index.js';
 import { RequestGetSet } from '../request-get-set.js';
-import {jobDBPoolFactory} from '../../job-db-pool.js';
+import { getPoolsLoader } from '../pools-loader.js';
 import {error_message} from '../../../utils.js';
 import { RemoteDispatcherAbstraction } from '../remote-dispatcher-abstraction.js';
 import { createProxyMiddleware } from 'http-proxy-middleware';
@@ -9,10 +9,9 @@ import { createProxyMiddleware } from 'http-proxy-middleware';
 const router = express.Router();
 export { router };
 
-router.get("/", (req: Request, res: Response) => {
-    const {poolDef} = new RequestGetSet(req);
-    const { poolId, poolName, dispatcherBaseUrl, platform } = poolDef;
-    res.json({ poolId, poolName, dispatcherBaseUrl, platform  });
+router.get("/", async (req: Request, res: Response) => {
+    const {poolId} = new RequestGetSet(req);
+    res.json(await getPoolsLoader().getPoolJSON(poolId));
 });
 
 function getProxyToDispatcher(dispatcherPath: string) {
@@ -21,8 +20,9 @@ function getProxyToDispatcher(dispatcherPath: string) {
         target: defaultFallbackUrl,
         changeOrigin: true,
         router: async (req, res, options) => {
-            const { poolDef } = new RequestGetSet(req);
-            const target = (poolDef.dispatcherBaseUrl ? `${poolDef.dispatcherBaseUrl}${dispatcherPath}` : defaultFallbackUrl);
+            const {poolId} = new RequestGetSet(req);
+            const { dispatcherBaseUrl } = await getPoolsLoader().getPoolJSON(poolId);
+            const target = (dispatcherBaseUrl? `${dispatcherBaseUrl}${dispatcherPath}` : defaultFallbackUrl);
             return target;
         },
         on: {
@@ -41,13 +41,13 @@ function getProxyToDispatcher(dispatcherPath: string) {
 router.use("/me", getProxyToDispatcher("/me"));
 router.use("/dispatcher", getProxyToDispatcher("/dispatcher"));
 
-router.use("/job", (req: Request, res: Response, next: NextFunction) => {
+router.use("/job", async (req: Request, res: Response, next: NextFunction) => {
     try {
         const req_gs = new RequestGetSet(req);
-        const {poolDef} = req_gs;
-        const {dispatcherBaseUrl, dbConfig} = poolDef;
-        const { type, poolConfig, schema } = dbConfig;
-        req_gs.jobDBPool = jobDBPoolFactory(type, poolConfig, schema);
+        const {poolId} = req_gs;
+        const { dispatcherBaseUrl } = await getPoolsLoader().getPoolJSON(poolId);
+        const jobDBPool = await getPoolsLoader().getJobDBPool(poolId);
+        req_gs.jobDBPool = jobDBPool;
         req_gs.dispatcher = new RemoteDispatcherAbstraction(dispatcherBaseUrl, req_gs.authorizationForDispatcher);
         next();
     } catch (error) {
