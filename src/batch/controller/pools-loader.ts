@@ -7,7 +7,7 @@ import { type SupportedDBType } from '../../db-types.js';
 export interface PoolJSON {
     poolId: PoolId;
     poolName: string;
-    baseUrl: string;
+    dispatcherBaseUrl: string;
     platform: PoolPlatform;
     dbType: SupportedDBType;
 }
@@ -145,7 +145,7 @@ class PoolsLoader extends EventEmitter implements IPoolsLoader {
             poolId: poolDef.poolId,
             platform: poolDef.platform,
             poolName: poolDef.poolName,
-            baseUrl: poolDef.baseUrl,
+            dispatcherBaseUrl: poolDef.dispatcherBaseUrl,
             dbType: poolDef.dbConfig.type
         };
     }

@@ -6,7 +6,7 @@ export type PoolPlatform = "windows" | "linux";
 export interface PoolDef {
     poolId: PoolId;
     poolName: string;
-    baseUrl: string;
+    dispatcherBaseUrl: string;
     platform: PoolPlatform;
     dbConfig: DBConfig;
 }

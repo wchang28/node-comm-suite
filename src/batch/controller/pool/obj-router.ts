@@ -11,8 +11,8 @@ export { router };
 
 router.get("/", (req: Request, res: Response) => {
     const {poolDef} = new RequestGetSet(req);
-    const { poolId, poolName, baseUrl, platform } = poolDef;
-    res.json({ poolId, poolName, baseUrl, platform  });
+    const { poolId, poolName, dispatcherBaseUrl, platform } = poolDef;
+    res.json({ poolId, poolName, dispatcherBaseUrl, platform  });
 });
 
 function getProxyToDispatcher(dispatcherPath: string) {
@@ -22,7 +22,7 @@ function getProxyToDispatcher(dispatcherPath: string) {
         changeOrigin: true,
         router: async (req, res, options) => {
             const { poolDef } = new RequestGetSet(req);
-            const target = (poolDef.baseUrl ? `${poolDef.baseUrl}${dispatcherPath}` : defaultFallbackUrl);
+            const target = (poolDef.dispatcherBaseUrl ? `${poolDef.dispatcherBaseUrl}${dispatcherPath}` : defaultFallbackUrl);
             return target;
         },
         on: {
@@ -45,10 +45,10 @@ router.use("/job", (req: Request, res: Response, next: NextFunction) => {
     try {
         const req_gs = new RequestGetSet(req);
         const {poolDef} = req_gs;
-        const {baseUrl, dbConfig} = poolDef;
+        const {dispatcherBaseUrl, dbConfig} = poolDef;
         const { type, poolConfig, schema } = dbConfig;
         req_gs.jobDBPool = jobDBPoolFactory(type, poolConfig, schema);
-        req_gs.dispatcher = new RemoteDispatcherAbstraction(baseUrl, req_gs.authorizationForDispatcher);
+        req_gs.dispatcher = new RemoteDispatcherAbstraction(dispatcherBaseUrl, req_gs.authorizationForDispatcher);
         next();
     } catch (error) {
         res.status(500).json({ message: error_message(error) });

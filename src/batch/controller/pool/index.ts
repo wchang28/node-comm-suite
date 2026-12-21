@@ -11,7 +11,7 @@ let pools: PoolDef[] = [];
 let poolMap: Record<PoolId, PoolDef> = {};
 
 function getPoolDefs() {
-    return pools.map(({poolId, poolName, baseUrl, platform}) => ({ poolId, poolName, baseUrl, platform }));
+    return pools.map(({poolId, poolName, dispatcherBaseUrl, platform}) => ({ poolId, poolName, dispatcherBaseUrl, platform }));
 }
 
 async function loadPoolDefs(poolDefsFilePath: string) {
