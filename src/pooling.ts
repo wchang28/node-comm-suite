@@ -1,116 +1,138 @@
 import { EventEmitter } from 'node:events';
-import {Signaling} from './signaling.js';
-import assert from 'node:assert';
+import { Signaling } from './signaling.js';
 
-export interface PoolingEvents {
-    "started": [];
-    "stopping": [];
-    "stopped": [];
-    "calling-callback": [];
-    "callback-returned": [result: any, error: any];
-    "sleeping": [];
-    "waking-up": [];
-    "sleep-interrupted": [];
+export interface PoolingEvents<T> {
+    "started": () => void;
+    "stopping": () => void;
+    "stopped": () => void;
+    "loop-entered": () => void;
+    "loop-exited": () => void;
+    "calling-callback": () => void;
+    "callback-returned": (result: T | null, error: any) => void;
+    "sleeping": () => void;
+    "waking-up": () => void;
+    "sleep-interrupted": () => void;
 }
 
 export class Pooling<T> extends EventEmitter {
-    private running: boolean = false;
+    private _running: boolean = false;
     private _looping: boolean = false;
     private _exitSleepSignaling: Signaling = new Signaling();
-    private _loopExitSignaling: Signaling = new Signaling();
 
     constructor(private readonly callback: () => Promise<T>, private readonly intervalMs: number = 1000) {
         super();
-        assert(intervalMs > 0, "Interval must be greater than 0");
+        if (intervalMs <= 0) {
+            throw new Error(`intervalMS (${intervalMs}) must be greater than 0`);
+        }
+    }
+
+    get running(): boolean {
+        return this._running;
+    }
+    private set running(value: boolean) {
+        if (this._running != value) {
+            this._running = value;
+            this.safeEmit(value ? "started" : "stopping");
+        }
+    }
+    get looping(): boolean {
+        return this._looping;
+    }
+    private set looping(value: boolean) {
+        if (this._looping != value) {
+            this._looping = value;
+            this.safeEmit(value ? "loop-entered" : "loop-exited");
+        }
     }
 
     start(): void {
-        if (this.running) {
-            return;
+        if (!this.running) {
+            this.running = true;
+            this.loop();
         }
-        this.running = true;
-        this.loop();
-        this.emit("started");
     }
 
-    async stop(): Promise<void> {
+    async stop() {
         if (this.running) {
-            this.emit("stopping");
             this.running = false;
-            if (this._looping) {
-                const me = this;
+            if (this.looping) {
                 const loopExitPromise = new Promise<void>((resolve) => {
-                    me._loopExitSignaling.once('signaled', () => {
+                    this.once('loop-exited', () => {
                         resolve();
                     });
+                    this._exitSleepSignaling.signal();  // Signal to exit sleep if currently sleeping
                 });
-                this._exitSleepSignaling.signal();
                 await loopExitPromise;
-                this._loopExitSignaling.removeAllListeners();
-                assert(!this._looping, "Pooling loop should have exited but is still looping");
             }
-            this.emit("stopped");
+            this.safeEmit("stopped");
         }
     }
 
-    isRunning(): boolean {
-        return this.running;
-    }   
-
-    private get sleepPromise(): Promise<void> {
-        const me = this;
-        return new Promise((resolve) => {
+    private async sleep() {
+        this.safeEmit("sleeping");
+        const sleepPromise = new Promise<boolean>((resolve) => {
             const sleepTimer = setTimeout(() => {
-                resolve();
-            }, me.intervalMs);
-            me._exitSleepSignaling.once('signaled', () => {
+                resolve(false);
+            }, this.intervalMs);
+            this._exitSleepSignaling.once('signaled', () => {
                 clearTimeout(sleepTimer);
-                me.emit("sleep-interrupted");
-                resolve();
+                resolve(true);
             });
         });
-    }
-    private async sleep() {
-        await this.sleepPromise;
+        const interrupted = await sleepPromise;
         this._exitSleepSignaling.removeAllListeners();
+        this.safeEmit(interrupted ? "sleep-interrupted" : "waking-up");
     }
 
-    private async loop(): Promise<void> {
-        this._looping = true;
+    private async loop() {
+        this.looping = true;
         while (this.running) {
-            this.emit("calling-callback");
+            this.safeEmit("calling-callback");
             try {
                 const result = await this.callback();
-                this.emit("callback-returned", result, null);
+                this.safeEmit("callback-returned", result, null);
             } catch (error) {
-                this.emit("callback-returned", null, error);
+                this.safeEmit("callback-returned", null, error);
             }
             if (this.running) {
-                this.emit("sleeping");
                 await this.sleep();
-                this.emit("waking-up");
             }
         }
-        this._loopExitSignaling.signal();
-        this._looping = false;
+        this.looping = false;
     }
 
-    on<K extends keyof PoolingEvents>(
+    on<K extends keyof PoolingEvents<T>>(
         event: K,
-        listener: (...args: PoolingEvents[K]) => void
+        listener: PoolingEvents<T>[K]
     ): this {
         return super.on(event, listener);
     }
-    once<K extends keyof PoolingEvents>(
+    off<K extends keyof PoolingEvents<T>>(
         event: K,
-        listener: (...args: PoolingEvents[K]) => void
+        listener: PoolingEvents<T>[K]
+    ): this {
+        return super.off(event, listener);
+    }
+    once<K extends keyof PoolingEvents<T>>(
+        event: K,
+        listener: PoolingEvents<T>[K]
     ): this {
         return super.once(event, listener);
     }
-    emit<K extends keyof PoolingEvents>(
+    emit<K extends keyof PoolingEvents<T>>(
         event: K,
-        ...args: PoolingEvents[K]
+        ...args: Parameters<PoolingEvents<T>[K]>
     ): boolean {
         return super.emit(event, ...args);
+    }
+    safeEmit<K extends keyof PoolingEvents<T>>(
+        event: K,
+        ...args: Parameters<PoolingEvents<T>[K]>
+    ): void {
+        try {
+            this.emit(event, ...args);
+        } catch (error) {
+            console.error(`Error emitting event "${String(event)}":`, error);
+        }
     }
 }

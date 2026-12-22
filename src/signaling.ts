@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events';
 
 export interface SignalingEvents {
-    "signaled": [];
+    "signaled": () => void;
 }
 
 export class Signaling extends EventEmitter {
@@ -9,24 +9,40 @@ export class Signaling extends EventEmitter {
         super();
     }
     signal() {
-        this.emit('signaled');
+        this.safeEmit('signaled');
     }
     on<K extends keyof SignalingEvents>(
         event: K,
-        listener: (...args: SignalingEvents[K]) => void
+        listener: SignalingEvents[K]
     ): this {
         return super.on(event, listener);
     }
+    off<K extends keyof SignalingEvents>(
+        event: K,
+        listener: SignalingEvents[K]
+    ): this {
+        return super.off(event, listener);
+    }
     once<K extends keyof SignalingEvents>(
         event: K,
-        listener: (...args: SignalingEvents[K]) => void
+        listener: SignalingEvents[K]
     ): this {
         return super.once(event, listener);
     }
     emit<K extends keyof SignalingEvents>(
         event: K,
-        ...args: SignalingEvents[K]
+        ...args: Parameters<SignalingEvents[K]>
     ): boolean {
         return super.emit(event, ...args);
+    }
+    safeEmit<K extends keyof SignalingEvents>(
+        event: K,
+        ...args: Parameters<SignalingEvents[K]>
+    ): void {
+        try {
+            this.emit(event, ...args);
+        } catch (error) {
+            console.error(`Error emitting event "${String(event)}":`, error);
+        }
     }
 }
