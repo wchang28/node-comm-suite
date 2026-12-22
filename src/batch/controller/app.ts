@@ -47,9 +47,18 @@ console.log(`Using AUTH_TO_USER_LOOKUP_URN: ${AUTH_TO_USER_LOOKUP_URN}`);
 // user token forward configuration defaults and initialization
 ///////////////////////////////////////////////////////////////////////////////////////////////////////
 const DEFAULT_USER_TOKEN_FORWARD_METHOD: UserTokenForwardMethod = "user-json-encoded-in-bearer-token";
-const DEFAULT_USER_TOKEN_FORWARD_CONFIG: UserTokenForwardConfig = { forwardMethod: DEFAULT_USER_TOKEN_FORWARD_METHOD };
-const userTokenForwardConfig = appConfig.userTokenForwardConfig ?? DEFAULT_USER_TOKEN_FORWARD_CONFIG;
+const userTokenForwardConfig = appConfig.userTokenForwardConfig ?? { forwardMethod: DEFAULT_USER_TOKEN_FORWARD_METHOD };
 const userTokenForwardMethod = userTokenForwardConfig.forwardMethod ?? DEFAULT_USER_TOKEN_FORWARD_METHOD;
+///////////////////////////////////////////////////////////////////////////////////////////////////////
+
+// most recent jobs configuration defaults and initialization
+///////////////////////////////////////////////////////////////////////////////////////////////////////
+const DEFAULT_MOST_RECENT_JOBS_LIMIT: number = 300;
+const mostRecentJobsConfig = appConfig.mostRecentJobsConfig ?? { limit: DEFAULT_MOST_RECENT_JOBS_LIMIT };
+const mostRecentJobsLimit = mostRecentJobsConfig.limit ?? DEFAULT_MOST_RECENT_JOBS_LIMIT;
+if (mostRecentJobsLimit <= 0) {
+    throw new Error(`MOST_RECENT_JOBS_LIMIT (${mostRecentJobsLimit}) must be greater than 0`);
+}
 ///////////////////////////////////////////////////////////////////////////////////////////////////////
 
 const app = express();
@@ -78,7 +87,7 @@ app.use(authorizationMiddleware, (req: Request, res: Response, next: NextFunctio
     const req_gs = new RequestGetSet(req);
     req_gs.poolDefsFilePath = poolDefsFilePath;
     req_gs.userTokenForwardMethod = userTokenForwardMethod;
-    req_gs.defaultMostRecentJobsLimit = 300;
+    req_gs.defaultMostRecentJobsLimit = mostRecentJobsLimit;
     req_gs.fetchSelf = (path: string, init?: RequestInit) => {
         if (req.headers.authorization) {
             if (!init) init = {};

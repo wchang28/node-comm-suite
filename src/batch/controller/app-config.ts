@@ -6,9 +6,14 @@ export interface UserTokenForwardConfig {
     forwardMethod: UserTokenForwardMethod;
 }
 
+export interface MostRecentJobsConfig {
+    limit: number;
+}
+
 export interface AppConfig {
     authConfig: AuthConfig;
     userTokenForwardConfig?: UserTokenForwardConfig;
+    mostRecentJobsConfig?: MostRecentJobsConfig;
     webServerConfig?: WebServerConfig;
 }
 
