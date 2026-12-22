@@ -1,9 +1,19 @@
 import {Client} from "../../sse-request/client.js";
 import { QueueJSON, NodesTrackerJSON, DispatcherStates, JobKillStatRow } from "../types.js";
 
-const EVENT_URL = process.env.EVENT_URL || "http://localhost:8080/dispatcher/events";
+const POOL_ID = process.env.POOL_ID || null;
+const BASE_URL = process.env.BASE_URL || `http://localhost:4040`;
 const ACCESS_TOKEN = process.env.ACCESS_TOKEN || null;
 
+if (!POOL_ID) {
+    throw new Error("POOL_ID environment variable is required");
+}
+
+if (!ACCESS_TOKEN) {
+    throw new Error("ACCESS_TOKEN environment variable is required");
+}
+
+const EVENT_URL = `${BASE_URL}/pool/${POOL_ID}/dispatcher/events`;
 console.log(`EVENT_URL=${EVENT_URL}`);
 
 const client = new Client(EVENT_URL, ACCESS_TOKEN);
