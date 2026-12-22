@@ -1,8 +1,15 @@
 import type { AuthConfig, WebServerConfig } from "../configs.js";
 
-export interface AppConfig {
-    authConfig: AuthConfig;
-    webServerConfig: WebServerConfig;
+export type UserTokenForwardMethod = "user-json-encoded-in-bearer-token" | "pass-through";
+
+export interface UserTokenForwardConfig {
+    forwardMethod: UserTokenForwardMethod;
 }
 
-export type { WebServerConfig };
+export interface AppConfig {
+    authConfig: AuthConfig;
+    userTokenForwardConfig?: UserTokenForwardConfig;
+    webServerConfig?: WebServerConfig;
+}
+
+export type { AuthConfig, WebServerConfig };

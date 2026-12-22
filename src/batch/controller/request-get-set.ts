@@ -1,6 +1,7 @@
 import type { Request } from 'express';
 import type { IJobDBPool } from '../job-db-pool.js';
 import type { User, Job, IDispatcherAbstraction, Authorization, SelfFetchFunction} from '../types.js';
+import type {UserTokenForwardMethod} from './app-config.js';
 import { UserJSONEncodedInBearerToken } from '../user-json-encoded-in-bearer-token.js';
 import {PoolId} from './types.js';
 
@@ -25,8 +26,20 @@ export class RequestGetSet {
     set user(user: User) {
         (this._request as any as { user: User }).user = user;
     }
+    get userTokenForwardMethod(): UserTokenForwardMethod {
+        return (this._request as any as { userTokenForwardMethod: UserTokenForwardMethod }).userTokenForwardMethod;
+    }
+    set userTokenForwardMethod(method: UserTokenForwardMethod) {
+        (this._request as any as { userTokenForwardMethod: UserTokenForwardMethod }).userTokenForwardMethod = method;
+    }
     get authorizationForDispatcher(): Authorization {
-        return (new UserJSONEncodedInBearerToken()).makeAuthorizationHeader(this.user);
+        const forwardMethod = this.userTokenForwardMethod;
+        if (forwardMethod == "user-json-encoded-in-bearer-token")
+            return (new UserJSONEncodedInBearerToken()).makeAuthorizationHeader(this.user);
+        else if (forwardMethod == "pass-through") {
+            return this._request.headers.authorization ?? '';
+        }
+        throw new Error(`Unsupported user token forward method: ${forwardMethod}`);
     }
     get dispatcher(): IDispatcherAbstraction {
         return (this._request as any as { dispatcher: IDispatcherAbstraction }).dispatcher;

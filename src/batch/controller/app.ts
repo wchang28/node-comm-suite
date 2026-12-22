@@ -2,7 +2,7 @@ import express, { NextFunction, Request, Response } from 'express';
 import morgan from 'morgan';
 import helmet from 'helmet';
 import fs from 'node:fs';
-import type { WebServerConfig, AppConfig } from './app-config.js';
+import type { WebServerConfig, AppConfig, UserTokenForwardMethod, UserTokenForwardConfig } from './app-config.js';
 import { authorizationToUserLookupFactory } from '../auth-to-user-lookup-factory.js';
 import { RequestGetSet } from './request-get-set.js';
 import { getAuthorizationMiddleware } from '../../batch/auth-middleware.js';
@@ -44,6 +44,14 @@ if (!AUTH_TO_USER_LOOKUP_URN) {
 console.log(`Using AUTH_TO_USER_LOOKUP_URN: ${AUTH_TO_USER_LOOKUP_URN}`);
 ///////////////////////////////////////////////////////////////////////////////////////////////////////
 
+// user token forward configuration defaults and initialization
+///////////////////////////////////////////////////////////////////////////////////////////////////////
+const DEFAULT_USER_TOKEN_FORWARD_METHOD: UserTokenForwardMethod = "user-json-encoded-in-bearer-token";
+const DEFAULT_USER_TOKEN_FORWARD_CONFIG: UserTokenForwardConfig = { forwardMethod: DEFAULT_USER_TOKEN_FORWARD_METHOD };
+const userTokenForwardConfig = appConfig.userTokenForwardConfig ?? DEFAULT_USER_TOKEN_FORWARD_CONFIG;
+const userTokenForwardMethod = userTokenForwardConfig.forwardMethod ?? DEFAULT_USER_TOKEN_FORWARD_METHOD;
+///////////////////////////////////////////////////////////////////////////////////////////////////////
+
 const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', true);
@@ -69,6 +77,7 @@ const authorizationMiddleware = getAuthorizationMiddleware(RequestGetSet, authTo
 app.use(authorizationMiddleware, (req: Request, res: Response, next: NextFunction) => {
     const req_gs = new RequestGetSet(req);
     req_gs.poolDefsFilePath = poolDefsFilePath;
+    req_gs.userTokenForwardMethod = userTokenForwardMethod;
     req_gs.defaultMostRecentJobsLimit = 300;
     req_gs.fetchSelf = (path: string, init?: RequestInit) => {
         if (req.headers.authorization) {

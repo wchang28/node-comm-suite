@@ -15,8 +15,8 @@ export class UserJSONEncodedInBearerToken implements IAuthorizationToUserLookup 
         }
     }
     makeAuthorizationHeader(user: User): Authorization {
-        const userJson = encodeURIComponent(JSON.stringify(user));
-        return `Bearer ${userJson}`;
+        const userJSONEncoded = encodeURIComponent(JSON.stringify(user));
+        return `Bearer ${userJSONEncoded}`;
     }
     async lookupForUser(authorization: Authorization) {
         return this.decode(authorization);
