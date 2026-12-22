@@ -31,8 +31,7 @@ function getProxyToDispatcher(dispatcherPath: string) {
                 proxyReq.setHeader("authorization", authorizationForDispatcher);
             },
             error: (err, req, res, target) => {
-                const response = res as express.Response;
-                response.status(500).setHeader('Content-Type', 'application/json').json({ message: error_message(err) });
+                console.error(`Proxy error: ${error_message(err)}`);
             }
         }
     });
