@@ -1,6 +1,6 @@
-import { EventEmitter } from 'events';
+import { EventEmitter } from 'node:events';
 import {Signaling} from './signaling.js';
-import assert from 'assert';
+import assert from 'node:assert';
 
 export interface PoolingEvents {
     "started": [];
