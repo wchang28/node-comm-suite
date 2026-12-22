@@ -49,6 +49,7 @@ console.log(`Using AUTH_TO_USER_LOOKUP_URN: ${AUTH_TO_USER_LOOKUP_URN}`);
 const DEFAULT_USER_TOKEN_FORWARD_METHOD: UserTokenForwardMethod = "user-json-encoded-in-bearer-token";
 const userTokenForwardConfig = appConfig.userTokenForwardConfig ?? { forwardMethod: DEFAULT_USER_TOKEN_FORWARD_METHOD };
 const userTokenForwardMethod = userTokenForwardConfig.forwardMethod ?? DEFAULT_USER_TOKEN_FORWARD_METHOD;
+console.log(`userTokenForwardMethod=${userTokenForwardMethod}`);
 ///////////////////////////////////////////////////////////////////////////////////////////////////////
 
 // most recent jobs configuration defaults and initialization
@@ -59,6 +60,7 @@ const mostRecentJobsLimit = mostRecentJobsConfig.limit ?? DEFAULT_MOST_RECENT_JO
 if (mostRecentJobsLimit <= 0) {
     throw new Error(`MOST_RECENT_JOBS_LIMIT (${mostRecentJobsLimit}) must be greater than 0`);
 }
+console.log(`mostRecentJobsLimit=${mostRecentJobsLimit}`);
 ///////////////////////////////////////////////////////////////////////////////////////////////////////
 
 const app = express();
