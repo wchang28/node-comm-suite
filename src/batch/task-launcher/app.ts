@@ -22,7 +22,7 @@ const DEFAULT_DISPATCHER_CONFIG: DispatcherConfig = { sseUrl: DEFAULT_DISPATCHER
 const dispatcherConfig = appConfig.dispatcherConfig ?? DEFAULT_DISPATCHER_CONFIG;
 const dispatcherSSEUrl = dispatcherConfig.sseUrl ?? DEFAULT_DISPATCHER_SSE_URL;
 const dispatcherBearerToken = dispatcherConfig.bearerToken ?? DEFAULT_DISPATCHER_BEARER_TOKEN;
-console.log(`dispatcher SSE URL=${dispatcherSSEUrl}, Bearer Token=${dispatcherBearerToken}`);
+console.log(`dispatcher SSE URL=${dispatcherSSEUrl}`);
 
 const DEFAULT_TASK_SLOTS_CONFIG: TaskSlotsConfig = { reservedCPUs: 2, allocatedTaskSlots: null };
 const taskSlotsConfig = appConfig.taskSlotConfig ?? DEFAULT_TASK_SLOTS_CONFIG;

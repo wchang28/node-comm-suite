@@ -46,7 +46,6 @@ console.log(`Using AUTH_TO_USER_LOOKUP_URN: ${AUTH_TO_USER_LOOKUP_URN}`);
 // internal systems bearer token configuration defaults and initialization
 ///////////////////////////////////////////////////////////////////////////////////////////////////////
 const internalSystemsBearerToken = appConfig.internalSystemsBearerToken ?? null;
-console.log(`Using internal systems bearer token: ${internalSystemsBearerToken}`);
 //////////////////////////////////////////////////////////////////////////////////////////////////////
 
 // request-based SSE connection configuration defaults and initialization
