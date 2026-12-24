@@ -32,6 +32,13 @@ function getProxyToDispatcher(dispatcherPath: string) {
             },
             error: (err, req, res, target) => {
                 console.error(`Proxy error: ${error_message(err)}`);
+                const response:Response = res as any;
+                if (response.headersSent) {
+                    response.end(); // Prevent crashing if headers were already sent
+                } else {
+                    // Send a custom fallback response (e.g., 502 Bad Gateway)
+                    response.status(502).json({message: `The upstream service is currently unavailable: ${error_message(err)}`});
+                }
             }
         }
     });
