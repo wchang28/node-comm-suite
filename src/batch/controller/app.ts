@@ -6,6 +6,7 @@ import type { WebServerConfig, AppConfig, UserTokenForwardMethod, UserTokenForwa
 import { authorizationToUserLookupFactory } from '../auth-to-user-lookup-factory.js';
 import { RequestGetSet } from './request-get-set.js';
 import { getUserAuthorizationMiddleware } from '../../batch/auth-middleware.js';
+import { router as debugRouter } from './debug/index.js';
 import { router as poolRouter } from './pool/index.js';
 import { getPoolsLoader } from './pools-loader.js';
 
@@ -108,14 +109,11 @@ app.use(userAuthorizationMiddleware, (req: Request, res: Response, next: NextFun
     next();
 });
 
+app.use('/debug', debugRouter);
+
 app.get("/me", (req: Request, res: Response) => {
     const {user} = new RequestGetSet(req);
     res.json(user);
-});
-
-app.get("/dispatcher-user-authorization", (req: Request, res: Response) => {
-    const { userAuthorizationForDispatcher } = new RequestGetSet(req);
-    res.status(200).contentType('text/plain').end(userAuthorizationForDispatcher);
 });
 
 // route /pool

@@ -1,8 +1,7 @@
 import express, {Request, Response, NextFunction} from 'express';
-import {promises as fs} from 'node:fs';
 import { router as objRouter } from './obj-router.js';
 import { RequestGetSet } from '../request-get-set.js';
-import { PoolId, PoolDef } from '../types.js';
+import { type PoolId} from '../types.js';
 import { getPoolsLoader } from '../pools-loader.js';
 
 const router = express.Router();
@@ -13,6 +12,7 @@ router.get("/", async (req: Request, res: Response) => {
     res.json(await poolsLoader.getJSON());
 });
 
+// TODO: need system admin to do this
 router.get("/reload", async (req: Request, res: Response) => {
     const { poolDefsFilePath } = new RequestGetSet(req);
     const poolsLoader = getPoolsLoader();
