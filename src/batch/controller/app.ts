@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import type { WebServerConfig, AppConfig, UserTokenForwardMethod, UserTokenForwardConfig } from './app-config.js';
 import { authorizationToUserLookupFactory } from '../auth-to-user-lookup-factory.js';
 import { RequestGetSet } from './request-get-set.js';
-import { getAuthorizationMiddleware } from '../../batch/auth-middleware.js';
+import { getUserAuthorizationMiddleware } from '../../batch/auth-middleware.js';
 import { router as poolRouter } from './pool/index.js';
 import { getPoolsLoader } from './pools-loader.js';
 
@@ -82,10 +82,11 @@ app.get('/health', (req: Request, res: Response) => {
     });
 });
 
+// regular user authorization middleware setup
 const authToUserLookup = authorizationToUserLookupFactory(AUTH_TO_USER_LOOKUP_URN);
-const authorizationMiddleware = getAuthorizationMiddleware(RequestGetSet, authToUserLookup);
+const userAuthorizationMiddleware = getUserAuthorizationMiddleware(RequestGetSet, authToUserLookup);
 
-app.use(authorizationMiddleware, (req: Request, res: Response, next: NextFunction) => {
+app.use(userAuthorizationMiddleware, (req: Request, res: Response, next: NextFunction) => {
     const req_gs = new RequestGetSet(req);
     req_gs.poolDefsFilePath = poolDefsFilePath;
     req_gs.userTokenForwardMethod = userTokenForwardMethod;

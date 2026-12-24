@@ -1,7 +1,18 @@
 import type { IAuthorizationToUserLookup } from './types.js';
 import type { Request, Response, NextFunction } from 'express';
 
-export function getAuthorizationMiddleware<T extends { user?: any }>(Constructor: new (req: Request) => T, authToUserLookup: IAuthorizationToUserLookup) {
+export function getStaticBearerTokenAuthorizationMiddleWare(staticBearerToken: string | null) {
+    return (req: Request, res: Response, next: NextFunction) => {
+        const authHeader = req.headers['authorization'];
+        if (staticBearerToken && authHeader && authHeader === `Bearer ${staticBearerToken}`) {
+            next();
+        } else {
+            res.status(401).json({ error: 'Unauthorized' });
+        }
+    };
+}
+
+export function getUserAuthorizationMiddleware<T extends { user?: any }>(Constructor: new (req: Request) => T, authToUserLookup: IAuthorizationToUserLookup) {
     return async (req: Request, res: Response, next: NextFunction) => {
         const authHeader = req.headers.authorization || "";
         try {

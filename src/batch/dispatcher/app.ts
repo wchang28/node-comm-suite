@@ -18,7 +18,7 @@ import { router as forControllerRouter } from './for-controller/index.js';
 import { LocalDispatcherAbstraction } from './local-dispatcher-abstraction.js';
 import { DispatchMonitor } from './dispatch-monitor.js';
 import { authorizationToUserLookupFactory } from '../auth-to-user-lookup-factory.js';
-import { getAuthorizationMiddleware } from '../auth-middleware.js';
+import { getUserAuthorizationMiddleware, getStaticBearerTokenAuthorizationMiddleWare } from '../auth-middleware.js';
 
 // Load application configuration from JSON file (default ./batch-dispatcher-config.json, override with env var. CONFIG_FILE_PATH)
 const configFilePath = process.env.CONFIG_FILE_PATH ?? "batch-dispatcher-config.json";
@@ -41,6 +41,13 @@ if (!AUTH_TO_USER_LOOKUP_URN) {
     throw new Error("AUTH_TO_USER_LOOKUP_URN is empty");
 }
 console.log(`Using AUTH_TO_USER_LOOKUP_URN: ${AUTH_TO_USER_LOOKUP_URN}`);
+///////////////////////////////////////////////////////////////////////////////////////////////////////
+
+///////////////////////////////////////////////////////////////////////////////////////////////////////
+
+// internal systems bearer token configuration defaults and initialization
+///////////////////////////////////////////////////////////////////////////////////////////////////////
+const internalSystemsBearerToken = appConfig.internalSystemsBearerToken ?? null;
 ///////////////////////////////////////////////////////////////////////////////////////////////////////
 
 // request-based SSE connection configuration defaults and initialization
@@ -148,16 +155,20 @@ dispatcher.on("dispatching", (sessionId) => {
     console.log(`<<job-kill-error>>: jobId=${jobId}, error=${error}`);
 }).start();
 
+// internal systems authorization middleware
+const internalSysAuthorizationMiddleware = getStaticBearerTokenAuthorizationMiddleWare(internalSystemsBearerToken);
+
 // route /task-launcher
 const taskLauncherRouter = express.Router();
-app.use('/task-launcher', taskLauncherRouter);
+app.use('/task-launcher', internalSysAuthorizationMiddleware, taskLauncherRouter);
 // SSE endpoint for task launcher: /task-launcher/events
 nodesConnectionManager.setupExpressRouter(taskLauncherRouter, "/events");
 
+// regular user authorization middleware
 const authToUserLookup = authorizationToUserLookupFactory(AUTH_TO_USER_LOOKUP_URN);
-const authorizationMiddleware = getAuthorizationMiddleware(RequestGetSet, authToUserLookup);
+const userAuthorizationMiddleware = getUserAuthorizationMiddleware(RequestGetSet, authToUserLookup);
 
-app.use(authorizationMiddleware, (req: Request, res: Response, next: NextFunction) => {
+app.use(userAuthorizationMiddleware, (req: Request, res: Response, next: NextFunction) => {
     const req_gs = new RequestGetSet(req);
     req_gs.dispatcher = new LocalDispatcherAbstraction(dispatcher);
     next();
