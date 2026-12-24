@@ -7,7 +7,7 @@ import { authorizationToUserLookupFactory } from '../auth-to-user-lookup-factory
 import { RequestGetSet } from './request-get-set.js';
 import { getUserAuthorizationMiddleware } from '../../batch/auth-middleware.js';
 import { router as debugRouter } from './debug/index.js';
-import { router as poolRouter } from './pool/index.js';
+import { router as servicesRouter } from './services/index.js';
 import { getPoolsLoader } from './pools-loader.js';
 
 const configFilePath = process.env.CONFIG_FILE_PATH ?? "batch-controller-config.json";
@@ -109,15 +109,11 @@ app.use(userAuthorizationMiddleware, (req: Request, res: Response, next: NextFun
     next();
 });
 
+// route /debug
 app.use('/debug', debugRouter);
 
-app.get("/me", (req: Request, res: Response) => {
-    const {user} = new RequestGetSet(req);
-    res.json(user);
-});
-
-// route /pool
-app.use('/pool', poolRouter);
+// route /services
+app.use('/services', servicesRouter);
 
 // Start server
 const server = app.listen(PORT, LISTEN_HOST, () => {

@@ -1,9 +1,9 @@
 import express, {Request, Response, NextFunction} from 'express';
 import { router as objRouter } from './obj-router.js';
-import { RequestGetSet } from '../request-get-set.js';
-import { type PoolId} from '../types.js';
-import { getPoolsLoader } from '../pools-loader.js';
-import { PoolPermission } from '../../pool-permission.js';
+import { RequestGetSet } from '../../request-get-set.js';
+import { type PoolId} from '../../types.js';
+import { getPoolsLoader } from '../../pools-loader.js';
+import { PoolPermission } from '../../../pool-permission.js';
 
 const router = express.Router();
 export { router };

@@ -1,9 +1,9 @@
 import express, {Request, Response, NextFunction} from 'express';
 import { router as jobRouter } from './job/index.js';
-import { RequestGetSet } from '../request-get-set.js';
-import { getPoolsLoader } from '../pools-loader.js';
-import {error_message} from '../../../utils.js';
-import { RemoteDispatcherAbstraction } from '../remote-dispatcher-abstraction.js';
+import { RequestGetSet } from '../../request-get-set.js';
+import { getPoolsLoader } from '../../pools-loader.js';
+import {error_message} from '../../../../utils.js';
+import { RemoteDispatcherAbstraction } from '../../remote-dispatcher-abstraction.js';
 import { createProxyMiddleware } from 'http-proxy-middleware';
 
 const router = express.Router();
