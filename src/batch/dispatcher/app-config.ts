@@ -25,7 +25,7 @@ export interface AppConfig {
     jobKillConfig?: JobKillConfig;
     dispatchMonitorConfig?: DispatchMonitorConfig;
     nodesSystemLoadConfig?: NodesSystemLoadConfig;
-    internalSystemsBearerToken?: string | null;  // Bearer token for internal systems (task launcher, auto scaler) use
+    internalSystemsBearerToken?: string | null;  // Bearer token for internal systems (task launcher, controller, auto scaler) use
     webServerConfig?: WebServerConfig;
 }
 

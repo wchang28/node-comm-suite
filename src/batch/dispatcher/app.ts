@@ -14,7 +14,7 @@ import type {
 import fs from 'node:fs';
 import { RequestGetSet } from "./request-get-set.js";
 import { router as dispatcherRouter } from './dispatcher/index.js';
-import { router as forControllerRouter } from './for-controller/index.js';
+import { router as internalRouter } from './internal/index.js';
 import { LocalDispatcherAbstraction } from './local-dispatcher-abstraction.js';
 import { DispatchMonitor } from './dispatch-monitor.js';
 import { authorizationToUserLookupFactory } from '../auth-to-user-lookup-factory.js';
@@ -169,8 +169,8 @@ app.use('/task-launcher', internalSysAuthorizationMiddleware, taskLauncherRouter
 // SSE endpoint for task launcher: /task-launcher/events
 nodesConnectionManager.setupExpressRouter(taskLauncherRouter, "/events");
 
-// route /for-controller
-app.use('/for-controller', internalSysAuthorizationMiddleware, forControllerRouter);
+// route /internal (for internal systems)
+app.use('/internal', internalSysAuthorizationMiddleware, internalRouter);
 
 // regular user authorization middleware
 const authToUserLookup = authorizationToUserLookupFactory(AUTH_TO_USER_LOOKUP_URN);

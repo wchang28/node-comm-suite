@@ -1,7 +1,7 @@
 import express from 'express';
 import { router as objRouter } from './obj-router.js';
-import { JobId } from '../../../types.js';
-import { RequestGetSet } from '../../request-get-set.js';
+import { JobId } from '../../../../types.js';
+import { RequestGetSet } from '../../../request-get-set.js';
 
 const router = express.Router();
 export { router };

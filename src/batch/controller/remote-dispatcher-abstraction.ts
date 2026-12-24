@@ -34,13 +34,15 @@ export class RemoteDispatcherAbstraction implements IDispatcherAbstractionForCon
             body: body ? JSON.stringify(body) : undefined
         }).then(res => res.json() as Promise<T>);
     }
-
-    async isQueueClosed() {
-        const path = `/for-controller/queue-closed`;
-        return await this.fetchDispatcher<boolean>(path, "GET");
+    private get forControlerHomePath() {
+        return `/internal/controller`;
     }
     private getJobHomePath(jobId: JobId) {
-        return `/for-controller/job/${jobId}`;
+        return `${this.forControlerHomePath}/job/${jobId}`;
+    }
+    async isQueueClosed() {
+        const path = `${this.forControlerHomePath}/queue-closed`;
+        return await this.fetchDispatcher<boolean>(path, "GET");
     }
     async queueJob(jobId: JobId, numTasks: number) {
         const path = `${this.getJobHomePath(jobId)}/enqueue`; 

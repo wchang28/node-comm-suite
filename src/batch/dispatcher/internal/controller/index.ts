@@ -1,8 +1,8 @@
 import express from 'express';
 import { router as jobRouter } from './job/index.js';
-import { RequestGetSet } from '../request-get-set.js';
-const router = express.Router();
+import { RequestGetSet } from '../../request-get-set.js';
 
+const router = express.Router();
 export { router };
 
 router.get('/queue-closed', async (req, res) => {
