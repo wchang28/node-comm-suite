@@ -13,4 +13,10 @@ export class PoolPermission {
     get canControlDispatcher(): boolean {
         return this.userIsAdministrator; // only administrators can control the dispatcher
     }
+    get canDebug(): boolean {
+        return this.userIsAdministrator; // only administrators can debug
+    }
+    get canReloadPools(): boolean {
+        return this.userIsAdministrator; // only administrators can reload pools
+    }
 }
