@@ -153,6 +153,13 @@ dispatcher.on("dispatching", (sessionId) => {
     console.log(`<<job-kill-error>>: jobId=${jobId}, error=${error}`);
 }).start();
 
+// initialize dispatcher abstraction for all requests
+app.use((req: Request, res: Response, next: NextFunction) => {
+    const req_gs = new RequestGetSet(req);
+    req_gs.dispatcher = new LocalDispatcherAbstraction(dispatcher);
+    next();
+});
+
 // internal systems authorization middleware
 const internalSysAuthorizationMiddleware = getStaticBearerTokenAuthorizationMiddleWare(internalSystemsBearerToken);
 
@@ -162,15 +169,14 @@ app.use('/task-launcher', internalSysAuthorizationMiddleware, taskLauncherRouter
 // SSE endpoint for task launcher: /task-launcher/events
 nodesConnectionManager.setupExpressRouter(taskLauncherRouter, "/events");
 
+// route /for-controller
+app.use('/for-controller', internalSysAuthorizationMiddleware, forControllerRouter);
+
 // regular user authorization middleware
 const authToUserLookup = authorizationToUserLookupFactory(AUTH_TO_USER_LOOKUP_URN);
 const userAuthorizationMiddleware = getUserAuthorizationMiddleware(RequestGetSet, authToUserLookup);
 
-app.use(userAuthorizationMiddleware, (req: Request, res: Response, next: NextFunction) => {
-    const req_gs = new RequestGetSet(req);
-    req_gs.dispatcher = new LocalDispatcherAbstraction(dispatcher);
-    next();
-});
+app.use(userAuthorizationMiddleware);
 
 app.get("/me", (req: Request, res: Response) => {
     const {user} = new RequestGetSet(req);
@@ -202,9 +208,6 @@ dispatchMonitor.on("queue-change", (data) => {
 app.use('/dispatcher', dispatcherRouter);
 // SSE endpoint for dispatcher monitor: /dispatcher/events
 dispatcherEventsConnector.setupExpressRouter(dispatcherRouter, "/events");
-
-// route /for-controller
-app.use('/for-controller', forControllerRouter);
 
 // Start server
 const server = app.listen(PORT, LISTEN_HOST, () => {

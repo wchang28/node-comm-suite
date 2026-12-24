@@ -10,7 +10,13 @@ export class RemoteDispatcherAbstraction implements IDispatcherAbstractionForCon
         private readonly baseUrl: string,
         private readonly authorization: Authorization | null
     ) {}
-    private fetchDispatcher<T>(path: string, method: string = 'GET', headers: Record<string, string> = {}, body?:any, params?: Record<string, string>) {
+    private fetchDispatcher<T>(
+        path: string,
+        method: string = 'GET',
+        headers: Record<string, string> = {},
+        body?:any,
+        params?: Record<string, string>
+    ) {
         const url = new URL(`${this.baseUrl}${path}`);
         if (params) {
             Object.entries(params).forEach(([key, value]) => url.searchParams.append(key, value));
@@ -30,7 +36,8 @@ export class RemoteDispatcherAbstraction implements IDispatcherAbstractionForCon
     }
 
     async isQueueClosed() {
-        return await this.fetchDispatcher<boolean>(`/for-controller/queue-closed`);
+        const path = `/for-controller/queue-closed`;
+        return await this.fetchDispatcher<boolean>(path, "GET");
     }
     private getJobHomePath(jobId: JobId) {
         return `/for-controller/job/${jobId}`;
@@ -46,6 +53,6 @@ export class RemoteDispatcherAbstraction implements IDispatcherAbstractionForCon
     }
     async killJob(jobId: JobId) {
         const path = `${this.getJobHomePath(jobId)}/kill`;
-        await this.fetchDispatcher<any>(path);
+        await this.fetchDispatcher<any>(path, "GET");
     }
 }
