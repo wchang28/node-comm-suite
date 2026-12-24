@@ -3,6 +3,7 @@ import {DBConfig} from "../../db-types.js";
 
 export interface DispatcherConfig {
     sseUrl: string;
+    bearerToken?: string | null;
 }
 
 export interface TaskSlotsConfig {

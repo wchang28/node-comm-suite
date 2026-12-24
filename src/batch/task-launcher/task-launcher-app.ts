@@ -115,6 +115,7 @@ export class TaskLauncherApp extends EventEmitter implements INodeIdentitySource
     private _systemLoadMonitoring: Pooling<SystemLoadingInfo> | null = null;
     constructor(
         sseUrl: string,
+        dispatcherBearerToken: string | null,
         private readonly dbPool: IJobTaskExecDBPool,
         systemLoadingLogger: ISystemLoadingLogger | null,
         listenHost: string,
@@ -137,7 +138,7 @@ export class TaskLauncherApp extends EventEmitter implements INodeIdentitySource
         this.mainDiskDrivePath = this.getMainDiskDrivePath(mainDiskDrivePath);
         // SSE request client initialization
         /////////////////////////////////////////////////////////////////////////////////
-        const sseClient = new Client(sseUrl, null, async (request: RequestContent) => {
+        const sseClient = new Client(sseUrl, dispatcherBearerToken, async (request: RequestContent) => {
             const {path, method, body} = request;
             if (path === "/identify" && method === "GET") {
                 return await this.handleNodeIdentify();

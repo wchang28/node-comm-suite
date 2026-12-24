@@ -4,10 +4,14 @@ import type { Request, Response, NextFunction } from 'express';
 export function getStaticBearerTokenAuthorizationMiddleWare(staticBearerToken: string | null) {
     return (req: Request, res: Response, next: NextFunction) => {
         const authHeader = req.headers['authorization'];
-        if (staticBearerToken && authHeader && authHeader === `Bearer ${staticBearerToken}`) {
+        if (!staticBearerToken) {
             next();
         } else {
-            res.status(401).json({ error: 'Unauthorized' });
+            if (authHeader && authHeader === `Bearer ${staticBearerToken}`) {
+                next();
+            } else {
+                res.status(401).json({ error: 'Unauthorized' });
+            }
         }
     };
 }
