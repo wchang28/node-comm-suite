@@ -261,11 +261,15 @@ export class Client extends EventEmitter {
         try {
             const connId = this.connId!;
             const msg: SSEResponseMsg = { connId, event, data };
+            const headers: Record<string, string> = {
+                'Content-Type': 'application/json'
+            };
+            if (this.bearerToken) {
+                headers['Authorization'] = `Bearer ${this.bearerToken}`;
+            }
             const response = await fetch(this.url, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
+                headers,
                 body: JSON.stringify(msg) // Must stringify the JS object
             });
             if (!response.ok) {
