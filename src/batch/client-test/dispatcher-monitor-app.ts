@@ -13,7 +13,7 @@ if (!ACCESS_TOKEN) {
     throw new Error("ACCESS_TOKEN environment variable is required");
 }
 
-const EVENT_URL = `${BASE_URL}/pool/${POOL_ID}/dispatcher/events`;
+const EVENT_URL = `${BASE_URL}/services/pool/${POOL_ID}/dispatcher/events`;
 console.log(`EVENT_URL=${EVENT_URL}`);
 
 const client = new Client(EVENT_URL, ACCESS_TOKEN);
