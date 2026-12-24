@@ -60,6 +60,7 @@ export interface NetworkInterface {
 export interface NodeHealthInfo {
     hostname: string;
     sessionId: NodeSessionId;
+    username: string;
     client: TaskLauncherClientInfo;
     taskUtilization: TaskUtilizationInfo;
     cpu: CPUUsageInfo;
@@ -226,6 +227,7 @@ export interface IDispatcherAbstraction {
     isQueueClosed(): Promise<boolean>; // return whether the dispatcher's queue is closed
     queueJSON(): Promise<QueueJSON>; // return the JSON representation of the dispatcher's queue
     nodesTrackerJSON(): Promise<NodesTrackerJSON>; // return the JSON representation of the nodes tracker
+    nodeHealth(nodeId: NodeId): Promise<NodeHealthInfo | null>; // return the health information of the specified node
     nodeJSON(nodeId: NodeId): Promise<NodeInfoRow | null>; // return the JSON representation of the specified node
     setNodesEnabled(nodeIds: NodeId[] | null, enabled: boolean): Promise<void>; // enable or disable multiple nodes by their IDs, or all nodes if nodeIds is null or empty
     toJSON(): Promise<DispatcherJSON>; // return the JSON representation of the dispatcher

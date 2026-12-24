@@ -32,6 +32,14 @@ export class LocalDispatcherAbstraction implements IDispatcherAbstraction {
     async nodesTrackerJSON() {
         return this._dispatcher.nodesTrackerJSON;
     }
+    async nodeHealth(nodeId: NodeId) {
+        const node = this._dispatcher.node(nodeId);
+        if (!node) {
+            return null;
+        } else {
+            return await node.getHealth();
+        }
+    }
     async nodeJSON(nodeId: NodeId) {
         const node = this._dispatcher.node(nodeId);
         if (!node) {

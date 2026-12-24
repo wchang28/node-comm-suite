@@ -7,7 +7,8 @@ import type {
     NodeInfoRow,
     DispatcherJSON,
     JobId,
-    Authorization
+    Authorization,
+    NodeHealthInfo
 } from '../types.js';
 
 export class RemoteDispatcherAbstraction implements IDispatcherAbstraction {
@@ -60,6 +61,10 @@ export class RemoteDispatcherAbstraction implements IDispatcherAbstraction {
     async nodesTrackerJSON() {
         const path = `/dispatcher/node`;
         return await this.fetchDispatcher<NodesTrackerJSON>(path);
+    }
+    async nodeHealth(nodeId: NodeId) {
+        const path = `/dispatcher/node/${nodeId}/health`;
+        return await this.fetchDispatcher<NodeHealthInfo | null>(path);
     }
     async nodeJSON(nodeId: NodeId) {
         const path = `/dispatcher/node/${nodeId}`;

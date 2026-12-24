@@ -13,11 +13,7 @@ router.get("/",  (req: express.Request, res: express.Response) => {
 const endware = async (req: express.Request, res: express.Response) => {
     const {node, dispatcher} = new RequestGetSet(req);
     const nodeUpdated = await dispatcher.nodeJSON(node.id);
-    if (!nodeUpdated) {
-        res.status(404).json({message: `Node (${node.id}) not found`});
-    } else {
-        res.json(nodeUpdated);
-    }
+    res.json(nodeUpdated);
 };
 
 router.get("/enable", dispatcherControlPermissionMiddleware, async (req: express.Request, res: express.Response, next: express.NextFunction) => {
@@ -31,3 +27,9 @@ router.get("/disable", dispatcherControlPermissionMiddleware, async (req: expres
     await dispatcher.setNodesEnabled([node.id], false);
     next();
 }, endware);
+
+router.get("/health", async (req: express.Request, res: express.Response) => {
+    const {node, dispatcher} = new RequestGetSet(req);
+    const healthInfo = await dispatcher.nodeHealth(node.id);
+    res.json(healthInfo);
+});

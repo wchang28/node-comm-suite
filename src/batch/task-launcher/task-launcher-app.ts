@@ -103,6 +103,7 @@ export class TaskLauncherApp extends EventEmitter implements INodeIdentitySource
     private _stopping: boolean = false;
     public sessionId: NodeSessionId = generateGuid();
     public hostname: NodeName = os.hostname();
+    public username: string = os.userInfo().username;
     public listenHost: string;
     public listenPort: number;
     public systemLoadPoolingIntervalMS: number;
@@ -351,6 +352,7 @@ export class TaskLauncherApp extends EventEmitter implements INodeIdentitySource
         return {
             hostname: this.hostname,
             sessionId: this.sessionId,
+            username: this.username,
             client: clientInfo,
             taskUtilization,
             cpu,
