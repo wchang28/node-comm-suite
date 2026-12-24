@@ -14,6 +14,7 @@ export interface AppConfig {
     authConfig: AuthConfig;
     userTokenForwardConfig?: UserTokenForwardConfig;
     mostRecentJobsConfig?: MostRecentJobsConfig;
+    internalSystemsBearerToken?: string | null;  // Bearer token for internal systems (task launcher, auto scaler) use
     webServerConfig?: WebServerConfig;
 }
 

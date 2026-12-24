@@ -235,6 +235,12 @@ export interface IDispatcherAbstraction {
     killJob(jobId: JobId): Promise<void>; // kill the specified job
 }
 
+export interface IDispatcherAbstractionForController {
+    isQueueClosed(): Promise<boolean>; // return whether the dispatcher's queue is closed
+    queueJob(jobId: JobId, numTasks: number): Promise<void>; // queue a job with the given number of tasks
+    killJob(jobId: JobId): Promise<void>; // kill the specified job
+}
+
 export type Authorization = string;
 
 export interface IAuthorizationToUserLookup {

@@ -44,6 +44,11 @@ if (!AUTH_TO_USER_LOOKUP_URN) {
 console.log(`Using AUTH_TO_USER_LOOKUP_URN: ${AUTH_TO_USER_LOOKUP_URN}`);
 ///////////////////////////////////////////////////////////////////////////////////////////////////////
 
+// internal systems bearer token configuration defaults and initialization
+///////////////////////////////////////////////////////////////////////////////////////////////////////
+const internalSystemsBearerToken = appConfig.internalSystemsBearerToken ?? null;
+///////////////////////////////////////////////////////////////////////////////////////////////////////
+
 // user token forward configuration defaults and initialization
 ///////////////////////////////////////////////////////////////////////////////////////////////////////
 const DEFAULT_USER_TOKEN_FORWARD_METHOD: UserTokenForwardMethod = "user-json-encoded-in-bearer-token";
@@ -88,6 +93,7 @@ const userAuthorizationMiddleware = getUserAuthorizationMiddleware(RequestGetSet
 
 app.use(userAuthorizationMiddleware, (req: Request, res: Response, next: NextFunction) => {
     const req_gs = new RequestGetSet(req);
+    req_gs.internalSystemsAuthorization = (internalSystemsBearerToken ? `Bearer ${internalSystemsBearerToken}` : null);
     req_gs.poolDefsFilePath = poolDefsFilePath;
     req_gs.userTokenForwardMethod = userTokenForwardMethod;
     req_gs.defaultMostRecentJobsLimit = mostRecentJobsLimit;
@@ -107,9 +113,9 @@ app.get("/me", (req: Request, res: Response) => {
     res.json(user);
 });
 
-app.get("/dispatcher-authorization", (req: Request, res: Response) => {
-    const { authorizationForDispatcher } = new RequestGetSet(req);
-    res.status(200).contentType('text/plain').end(authorizationForDispatcher);
+app.get("/dispatcher-user-authorization", (req: Request, res: Response) => {
+    const { userAuthorizationForDispatcher } = new RequestGetSet(req);
+    res.status(200).contentType('text/plain').end(userAuthorizationForDispatcher);
 });
 
 // route /pool

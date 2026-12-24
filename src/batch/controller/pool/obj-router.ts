@@ -27,8 +27,8 @@ function getProxyToDispatcher(dispatcherPath: string) {
         },
         on: {
             proxyReq: (proxyReq, req, res) => {
-                const { authorizationForDispatcher } = new RequestGetSet(req);
-                proxyReq.setHeader("authorization", authorizationForDispatcher);
+                const { userAuthorizationForDispatcher } = new RequestGetSet(req);
+                proxyReq.setHeader("authorization", userAuthorizationForDispatcher);
             },
             error: (err, req, res, target) => {
                 console.error(`Proxy error: ${error_message(err)}`);
@@ -50,11 +50,11 @@ router.use("/dispatcher", getProxyToDispatcher("/dispatcher"));
 router.use("/job", async (req: Request, res: Response, next: NextFunction) => {
     try {
         const req_gs = new RequestGetSet(req);
-        const {poolId} = req_gs;
-        const { dispatcherBaseUrl } = await getPoolsLoader().getPoolJSON(poolId);
+        const {poolId, internalSystemsAuthorization} = req_gs;
+        const { dispatcherBaseUrl} = await getPoolsLoader().getPoolJSON(poolId);
         const jobDBPool = await getPoolsLoader().getJobDBPool(poolId);
         req_gs.jobDBPool = jobDBPool;
-        req_gs.dispatcher = new RemoteDispatcherAbstraction(dispatcherBaseUrl, req_gs.authorizationForDispatcher);
+        req_gs.dispatcher = new RemoteDispatcherAbstraction(dispatcherBaseUrl, internalSystemsAuthorization);
         next();
     } catch (error) {
         res.status(500).json({ message: error_message(error) });

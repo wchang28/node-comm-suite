@@ -1,6 +1,6 @@
 import type { Request } from 'express';
 import type { IJobDBPool } from '../job-db-pool.js';
-import type { User, Job, IDispatcherAbstraction, Authorization, SelfFetchFunction} from '../types.js';
+import type { User, Job, IDispatcherAbstractionForController, Authorization, SelfFetchFunction} from '../types.js';
 import type {UserTokenForwardMethod} from './app-config.js';
 import { UserJSONEncodedInBearerToken } from '../user-json-encoded-in-bearer-token.js';
 import {PoolId} from './types.js';
@@ -32,7 +32,7 @@ export class RequestGetSet {
     set userTokenForwardMethod(method: UserTokenForwardMethod) {
         (this._request as any as { userTokenForwardMethod: UserTokenForwardMethod }).userTokenForwardMethod = method;
     }
-    get authorizationForDispatcher(): Authorization {
+    get userAuthorizationForDispatcher(): Authorization {
         const forwardMethod = this.userTokenForwardMethod;
         if (forwardMethod == "user-json-encoded-in-bearer-token")
             return (new UserJSONEncodedInBearerToken()).makeAuthorizationHeader(this.user);
@@ -41,11 +41,17 @@ export class RequestGetSet {
         }
         throw new Error(`Unsupported user token forward method: ${forwardMethod}`);
     }
-    get dispatcher(): IDispatcherAbstraction {
-        return (this._request as any as { dispatcher: IDispatcherAbstraction }).dispatcher;
+    get internalSystemsAuthorization(): Authorization | null {
+        return (this._request as any as { internalSystemAuthorization: Authorization | null }).internalSystemAuthorization;
     }
-    set dispatcher(dispatcher: IDispatcherAbstraction) {
-        (this._request as any as { dispatcher: IDispatcherAbstraction }).dispatcher = dispatcher;
+    set internalSystemsAuthorization(auth: Authorization | null) {
+        (this._request as any as { internalSystemAuthorization: Authorization | null }).internalSystemAuthorization = auth;
+    }
+    get dispatcher(): IDispatcherAbstractionForController {
+        return (this._request as any as { dispatcher: IDispatcherAbstractionForController }).dispatcher;
+    }
+    set dispatcher(dispatcher: IDispatcherAbstractionForController) {
+        (this._request as any as { dispatcher: IDispatcherAbstractionForController }).dispatcher = dispatcher;
     }
     get defaultMostRecentJobsLimit(): number {
         return (this._request as any as { mostRecentJobsLimit: number }).mostRecentJobsLimit;
