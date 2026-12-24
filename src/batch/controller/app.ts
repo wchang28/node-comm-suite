@@ -58,15 +58,21 @@ const userTokenForwardMethod = userTokenForwardConfig.forwardMethod ?? DEFAULT_U
 console.log(`userTokenForwardMethod=${userTokenForwardMethod}`);
 ///////////////////////////////////////////////////////////////////////////////////////////////////////
 
-// most recent jobs configuration defaults and initialization
+// job configuration defaults and initialization
 ///////////////////////////////////////////////////////////////////////////////////////////////////////
 const DEFAULT_MOST_RECENT_JOBS_LIMIT: number = 300;
-const mostRecentJobsConfig = appConfig.mostRecentJobsConfig ?? { limit: DEFAULT_MOST_RECENT_JOBS_LIMIT };
-const mostRecentJobsLimit = mostRecentJobsConfig.limit ?? DEFAULT_MOST_RECENT_JOBS_LIMIT;
+const DEFAULT_MAX_TASKS_PER_PAGE: number = 100;
+const jobConfig = appConfig.jobConfig ?? { mostRecentJobsLimit: DEFAULT_MOST_RECENT_JOBS_LIMIT, maxTasksPerPage: DEFAULT_MAX_TASKS_PER_PAGE };
+const mostRecentJobsLimit = jobConfig.mostRecentJobsLimit ?? DEFAULT_MOST_RECENT_JOBS_LIMIT;
+const maxTasksPerPage = jobConfig.maxTasksPerPage ?? DEFAULT_MAX_TASKS_PER_PAGE;
 if (mostRecentJobsLimit <= 0) {
-    throw new Error(`MOST_RECENT_JOBS_LIMIT (${mostRecentJobsLimit}) must be greater than 0`);
+    throw new Error(`mostRecentJobsLimit (${mostRecentJobsLimit}) must be greater than 0`);
+}
+if (maxTasksPerPage <= 0) {
+    throw new Error(`maxTasksPerPage (${maxTasksPerPage}) must be greater than 0`);
 }
 console.log(`mostRecentJobsLimit=${mostRecentJobsLimit}`);
+console.log(`maxTasksPerPage=${maxTasksPerPage}`);
 ///////////////////////////////////////////////////////////////////////////////////////////////////////
 
 const app = express();
@@ -98,6 +104,7 @@ app.use(userAuthorizationMiddleware, (req: Request, res: Response, next: NextFun
     req_gs.poolDefsFilePath = poolDefsFilePath;
     req_gs.userTokenForwardMethod = userTokenForwardMethod;
     req_gs.defaultMostRecentJobsLimit = mostRecentJobsLimit;
+    req_gs.maxTasksPerPage = maxTasksPerPage;
     req_gs.fetchSelf = (path: string, init?: RequestInit) => {
         if (req.headers.authorization) {
             if (!init) init = {};

@@ -59,6 +59,12 @@ export class RequestGetSet {
     set defaultMostRecentJobsLimit(limit: number) {
         (this._request as any as { mostRecentJobsLimit: number }).mostRecentJobsLimit = limit;
     }
+    get maxTasksPerPage(): number {
+        return (this._request as any as { maxTasksPerPage: number }).maxTasksPerPage;
+    }
+    set maxTasksPerPage(pageSize: number) {
+        (this._request as any as { maxTasksPerPage: number }).maxTasksPerPage = pageSize;
+    }
     get poolId(): PoolId {
         return (this._request as any as { poolId: PoolId }).poolId;
     }

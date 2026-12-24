@@ -6,14 +6,15 @@ export interface UserTokenForwardConfig {
     forwardMethod: UserTokenForwardMethod;
 }
 
-export interface MostRecentJobsConfig {
-    limit: number;
+export interface JobConfig {
+    mostRecentJobsLimit: number;
+    maxTasksPerPage: number;
 }
 
 export interface AppConfig {
     authConfig: AuthConfig;
     userTokenForwardConfig?: UserTokenForwardConfig;
-    mostRecentJobsConfig?: MostRecentJobsConfig;
+    jobConfig?: JobConfig;
     internalSystemsBearerToken?: string | null;  // Bearer token for internal systems (task launcher, auto scaler) use
     webServerConfig?: WebServerConfig;
 }

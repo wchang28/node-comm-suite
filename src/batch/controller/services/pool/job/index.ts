@@ -1,7 +1,7 @@
 import express from 'express';
 import {RequestGetSet} from '../../../request-get-set.js';
 import {error_message} from '../../../../../utils.js';
-import { router as objRouter, MAX_TASKS_PER_PAGE, job_appendTasksPage, job_submit, queueClosedCheckMiddleware } from './obj-router.js';
+import { router as objRouter, job_appendTasksPage, job_submit, queueClosedCheckMiddleware } from './obj-router.js';
 import {ObjectTransformStream} from "../../../../../streams/object-transform-stream.js";
 import {PagifyStream} from "../../../../../streams/pagification.js";
 import {parser} from 'stream-json';
@@ -49,7 +49,7 @@ router.post("/submit", queueClosedCheckMiddleware, async (req, res) => {
     const tag = req.query.tag as string | undefined;
     const createParams: CreateNewJobParams = {description, tag};
     const req_gs = new RequestGetSet(req);
-    const {jobDBPool} = req_gs;
+    const {jobDBPool, maxTasksPerPage} = req_gs;
     let jobIdCreated: JobId | null = null;
     try {
         const {jobId} = await createNewJob(req, createParams);
@@ -63,7 +63,7 @@ router.post("/submit", queueClosedCheckMiddleware, async (req, res) => {
                 new ObjectTransformStream<{key: number, value: Task}, Task | null>(async (input) => {
                     return input.value ? input.value : null;
                 }),
-                new PagifyStream<Task|null>(MAX_TASKS_PER_PAGE),
+                new PagifyStream<Task|null>(maxTasksPerPage),
                 new ObjectTransformStream<(Task| null)[], number|null>(async (tsks) => {
                     try {
                         const tasks: Task[] = [];
