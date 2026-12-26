@@ -49,7 +49,7 @@ gracefulAppShutdownHandler(
 }).on("shutdown-sequence-started", () => {
     console.log(`[${new Date().toISOString()}] Shutdown sequence started`);
 }).on("successful-shutdown", () => {
-    console.log(`[${new Date().toISOString()}] Successful shutdown`);
+    console.log(`[${new Date().toISOString()}] App successful shutdown`);
 }).on("error-shutdown", (error) => {
     console.error(`[${new Date().toISOString()}] Error during shutdown:`, error);
 }).on("shutdown-timeout", (shutdownTimeoutMS) => {
