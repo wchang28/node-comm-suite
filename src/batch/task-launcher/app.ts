@@ -4,6 +4,7 @@ import type { AppConfig, DispatcherConfig, TaskSlotsConfig, WebServerConfig } fr
 import { RequestBasedSystemLoadingLogger } from "../request-based-system-loading-logger.js";
 import fs from 'node:fs';
 import { ISystemLoadingLogger } from "../types.js";
+import { gracefulAppShutdownHandler } from "../../app-shutdown.js";
 
 // DB settings come from a JSON file (default ./task-launcher-config.json, override with env var. CONFIG_FILE_PATH)
 const configFilePath = process.env.CONFIG_FILE_PATH ?? "batch-task-launcher-config.json";
@@ -103,13 +104,23 @@ app.on("started", (listenAddr) => {
 });
 app.start();    // Start the app (and the underlying HTTP server)
 
-for (const sig of ['SIGTERM', 'SIGINT'] as const) {
-    process.once(sig, () => {
-        console.log(`${sig} received, shutting down...`);
-        app.stop().then(() => {
-            console.log(`Shutdown complete.`);
-            process.exit(0);
-        });
-        setTimeout(() => process.exit(1), 10_000).unref();
-    });
-}
+const shutdownTimeoutMS = 10_000;
+const shutdownProc = () => app.stop()
+gracefulAppShutdownHandler(
+    shutdownProc,
+    shutdownTimeoutMS
+).on("signal-received", (signal) => {
+    console.log(`[${new Date().toISOString()}] Signal received: ${signal}`);
+}).on("shutdown-sequence-started", () => {
+    console.log(`[${new Date().toISOString()}] Shutdown sequence started`);
+}).on("successful-shutdown", () => {
+    console.log(`[${new Date().toISOString()}] App successful shutdown`);
+}).on("error-shutdown", (error) => {
+    console.error(`[${new Date().toISOString()}] Error during shutdown:`, error);
+}).on("shutdown-timeout", (shutdownTimeoutMS) => {
+    console.error(`[${new Date().toISOString()}] Shutdown timed out after ${shutdownTimeoutMS}ms`);
+}).on("app-exit", (code) => {
+    console.log(`[${new Date().toISOString()}] App exiting with code ${code}`);
+}).on("already-shutting-down", () => {
+    console.log(`[${new Date().toISOString()}] Already shutting down`);
+});
