@@ -1,4 +1,5 @@
-import { EventEmitter } from 'node:events';
+//import { EventEmitter } from 'node:events';
+import { EventEmitter } from './browser-compatible/events.js';
 import { Signaling } from './signaling.js';
 
 export interface PoolingEvents<T> {

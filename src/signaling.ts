@@ -1,4 +1,5 @@
-import { EventEmitter } from 'node:events';
+//import { EventEmitter } from 'node:events';
+import { EventEmitter } from './browser-compatible/events.js';
 
 export interface SignalingEvents {
     "signaled": () => void;
