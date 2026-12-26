@@ -187,6 +187,14 @@ app.get("/me", (req: Request, res: Response) => {
 // connector for dispatcher events
 const dispatcherEventsConnector = new RequestConnectionManager(reqConnPingIntervalMS, reqConnRequestTimeoutMS);
 
+dispatcherEventsConnector.on("connected", (conn) => {
+    console.log(`Dispatcher events listener (connId=${conn.connId}, remoteSocketAddress=${conn.remoteSocketAddress}) <<connected>>`);
+}).on("disconnected", (conn) => {
+    console.log(`Dispatcher events listener (connId=${conn.connId}, remoteSocketAddress=${conn.remoteSocketAddress}) <<disconnected>>`);
+}).on("connection-rejected", (remoteAddress, remotePort) => {
+    console.log(`Dispatcher events listener (remoteSocketAddress=${remoteAddress}, remotePort=${remotePort}) try to connect but got rejected <<connection-rejected>>`);
+});
+
 // dispatch monitor (throttled) monitoring the dispatcher
 const dispatchMonitor = new DispatchMonitor(dispatcher, dispatchMonitorThrottleIntervalMS);
 dispatchMonitor.on("queue-change", (data) => {

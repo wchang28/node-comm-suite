@@ -233,6 +233,7 @@ export class Client extends EventEmitter {
                 this._readyTracker.onConnected();
             }
             ,onDisconnect:() => {
+                console.log(`EventSource received <<onDisconnect>>`);
                 this.close();
             }
         });

@@ -1,19 +1,14 @@
 import {Client} from "../../sse-request/client.js";
 import { QueueJSON, NodesTrackerJSON, DispatcherStates, JobKillStatRow } from "../types.js";
+import { gracefulAppShutdownHandler } from "../../app-shutdown.js";
 
-const POOL_ID = process.env.POOL_ID || null;
-const BASE_URL = process.env.BASE_URL || `http://localhost:4040`;
+const EVENT_URL = process.env.BASE_URL || `http://localhost:8080/dispatcher/events`;
 const ACCESS_TOKEN = process.env.ACCESS_TOKEN || null;
-
-if (!POOL_ID) {
-    throw new Error("POOL_ID environment variable is required");
-}
 
 if (!ACCESS_TOKEN) {
     throw new Error("ACCESS_TOKEN environment variable is required");
 }
 
-const EVENT_URL = `${BASE_URL}/services/pool/${POOL_ID}/dispatcher/events`;
 console.log(`EVENT_URL=${EVENT_URL}`);
 
 const client = new Client(EVENT_URL, ACCESS_TOKEN);
@@ -52,17 +47,31 @@ client.on("ready", () => {
     console.log("Ping received at:", timestamp);
 }).connect();
 
-for (const sig of ['SIGTERM', 'SIGINT'] as const) {
-    process.once(sig, () => {
-        console.log(`${sig} received, shutting down...`);
-        const promise = new Promise<void>((resolve) => {
-            client.close();
-            resolve();
-        });
-        promise.then(() => {
-            console.log(`Shutdown complete.`);
-            process.exit(0);
-        });
-        setTimeout(() => process.exit(1), 10_000).unref();
+const shutdownTimeoutMS = 10_000;
+const shutdownProc = async () => {
+    const clientClosePromise = new Promise<void>((resolve) => {
+        client.close();
+        resolve();
     });
-}
+    await Promise.all([
+        clientClosePromise
+    ]);
+};
+gracefulAppShutdownHandler(
+    shutdownProc,
+    shutdownTimeoutMS
+).on("signal-received", (signal) => {
+    console.log(`[${new Date().toISOString()}] Signal received: ${signal}`);
+}).on("shutdown-sequence-started", () => {
+    console.log(`[${new Date().toISOString()}] Shutdown sequence started`);
+}).on("successful-shutdown", () => {
+    console.log(`[${new Date().toISOString()}] App successful shutdown`);
+}).on("error-shutdown", (error) => {
+    console.error(`[${new Date().toISOString()}] Error during shutdown:`, error);
+}).on("shutdown-timeout", (shutdownTimeoutMS) => {
+    console.error(`[${new Date().toISOString()}] Shutdown timed out after ${shutdownTimeoutMS}ms`);
+}).on("app-exit", (code) => {
+    console.log(`[${new Date().toISOString()}] App exiting with code ${code}`);
+}).on("already-shutting-down", () => {
+    console.log(`[${new Date().toISOString()}] Already shutting down`);
+});
