@@ -19,6 +19,7 @@ import { LocalDispatcherAbstraction } from './local-dispatcher-abstraction.js';
 import { DispatchMonitor } from './dispatch-monitor.js';
 import { authorizationToUserLookupFactory } from '../auth-to-user-lookup-factory.js';
 import { getUserAuthorizationMiddleware, getStaticBearerTokenAuthorizationMiddleWare } from '../auth-middleware.js';
+import { gracefulAppShutdownHandler } from "../../app-shutdown.js";
 
 // Load application configuration from JSON file (default ./batch-dispatcher-config.json, override with env var. CONFIG_FILE_PATH)
 const configFilePath = process.env.CONFIG_FILE_PATH ?? "batch-dispatcher-config.json";
@@ -222,6 +223,7 @@ server.timeout = 0;
 server.requestTimeout = 0;
 server.headersTimeout = 0;
 
+/*
 for (const sig of ['SIGTERM', 'SIGINT'] as const) {
     process.once(sig, () => {
         console.log(`${sig} received, shutting down...`);
@@ -244,3 +246,38 @@ for (const sig of ['SIGTERM', 'SIGINT'] as const) {
         setTimeout(() => process.exit(1), 10_000).unref();
     });
 }
+*/
+
+const shutdownTimeoutMS = 10_000;
+const shutdownProc = async () => {
+    const serverClosedPromise = new Promise<void>((resolve) => {
+        server.closeAllConnections();
+        server.close(() => {
+            console.log(`app server <<closed>>`);
+            resolve();
+        });
+    });
+    await Promise.all([
+        serverClosedPromise,
+        dispatcher.stop(),
+        dispatchMonitor.stop()
+    ]);
+};
+gracefulAppShutdownHandler(
+    shutdownProc,
+    shutdownTimeoutMS
+).on("signal-received", (signal) => {
+    console.log(`[${new Date().toISOString()}] Signal received: ${signal}`);
+}).on("shutdown-sequence-started", () => {
+    console.log(`[${new Date().toISOString()}] Shutdown sequence started`);
+}).on("successful-shutdown", () => {
+    console.log(`[${new Date().toISOString()}] App successful shutdown`);
+}).on("error-shutdown", (error) => {
+    console.error(`[${new Date().toISOString()}] Error during shutdown:`, error);
+}).on("shutdown-timeout", (shutdownTimeoutMS) => {
+    console.error(`[${new Date().toISOString()}] Shutdown timed out after ${shutdownTimeoutMS}ms`);
+}).on("app-exit", (code) => {
+    console.log(`[${new Date().toISOString()}] App exiting with code ${code}`);
+}).on("already-shutting-down", () => {
+    console.log(`[${new Date().toISOString()}] Already shutting down`);
+});
