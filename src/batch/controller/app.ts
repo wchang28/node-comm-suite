@@ -9,6 +9,7 @@ import { getUserAuthorizationMiddleware } from '../../batch/auth-middleware.js';
 import { router as debugRouter } from './debug/index.js';
 import { router as servicesRouter } from './services/index.js';
 import { getPoolsLoader } from './pools-loader.js';
+import { gracefulAppShutdownHandler } from "../../app-shutdown.js";
 
 const configFilePath = process.env.CONFIG_FILE_PATH ?? "batch-controller-config.json";
 const appConfig = JSON.parse(fs.readFileSync(configFilePath, "utf8")) as AppConfig;
@@ -157,32 +158,35 @@ async function fetchSelf(path: string, init?: RequestInit): Promise<globalThis.R
     return fetch(url, init);
 }
 
-/*
-// example usage
-fetchSelf('/health')
-    .then((res) => res.json())
-    .then((body) => console.log(`fetchSelf /health:`, JSON.stringify(body)))
-    .catch((err) => console.error(`fetchSelf /health failed:`, err));
-*/
-
-for (const sig of ['SIGTERM', 'SIGINT'] as const) {
-    process.once(sig, () => {
-        console.log(`${sig} received, shutting down...`);
-        const serverClosedPromise = new Promise<void>((resolve) => {
-            server.closeAllConnections();
-            server.close(() => {
-                console.log(`app server <<closed>>`);
-                resolve();
-            });
+const shutdownTimeoutMS = 10_000;
+const shutdownProc = async () => {
+    const serverClosedPromise = new Promise<void>((resolve) => {
+        server.closeAllConnections();
+        server.close(() => {
+            console.log(`app server <<closed>>`);
+            resolve();
         });
-        const promise = Promise.all([
-            serverClosedPromise,
-            poolsLoader.close()
-        ]);
-        promise.then(() => {
-            console.log(`Shutdown complete.`);
-            process.exit(0);
-        });
-        setTimeout(() => process.exit(1), 10_000).unref();
     });
-}
+    await Promise.all([
+        serverClosedPromise,
+        poolsLoader.close()
+    ]);
+};
+gracefulAppShutdownHandler(
+    shutdownProc,
+    shutdownTimeoutMS
+).on("signal-received", (signal) => {
+    console.log(`[${new Date().toISOString()}] Signal received: ${signal}`);
+}).on("shutdown-sequence-started", () => {
+    console.log(`[${new Date().toISOString()}] Shutdown sequence started`);
+}).on("successful-shutdown", () => {
+    console.log(`[${new Date().toISOString()}] App successful shutdown`);
+}).on("error-shutdown", (error) => {
+    console.error(`[${new Date().toISOString()}] Error during shutdown:`, error);
+}).on("shutdown-timeout", (shutdownTimeoutMS) => {
+    console.error(`[${new Date().toISOString()}] Shutdown timed out after ${shutdownTimeoutMS}ms`);
+}).on("app-exit", (code) => {
+    console.log(`[${new Date().toISOString()}] App exiting with code ${code}`);
+}).on("already-shutting-down", () => {
+    console.log(`[${new Date().toISOString()}] Already shutting down`);
+});
