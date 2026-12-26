@@ -161,14 +161,14 @@ app.use((req: Request, res: Response, next: NextFunction) => {
     next();
 });
 
-// internal systems authorization middleware
-const internalSysAuthorizationMiddleware = getStaticBearerTokenAuthorizationMiddleWare(internalSystemsBearerToken);
-
 // route /task-launcher
 const taskLauncherRouter = express.Router();
-app.use('/task-launcher', internalSysAuthorizationMiddleware, taskLauncherRouter);
+app.use('/task-launcher', taskLauncherRouter);
 // SSE endpoint for task launcher: /task-launcher/events
 nodesConnectionManager.setupExpressRouter(taskLauncherRouter, "/events");
+
+// internal systems authorization middleware
+const internalSysAuthorizationMiddleware = getStaticBearerTokenAuthorizationMiddleWare(internalSystemsBearerToken);
 
 // route /internal (for internal systems)
 app.use('/internal', internalSysAuthorizationMiddleware, internalRouter);
@@ -222,31 +222,6 @@ const server = app.listen(PORT, LISTEN_HOST, () => {
 server.timeout = 0;
 server.requestTimeout = 0;
 server.headersTimeout = 0;
-
-/*
-for (const sig of ['SIGTERM', 'SIGINT'] as const) {
-    process.once(sig, () => {
-        console.log(`${sig} received, shutting down...`);
-        const serverClosedPromise = new Promise<void>((resolve) => {
-            server.closeAllConnections();
-            server.close(() => {
-                console.log(`app server <<closed>>`);
-                resolve();
-            });
-        });
-        const promise = Promise.all([
-            serverClosedPromise,
-            dispatcher.stop(),
-            dispatchMonitor.stop()
-        ]);
-        promise.then(() => {
-            console.log(`Shutdown complete.`);
-            process.exit(0);
-        });
-        setTimeout(() => process.exit(1), 10_000).unref();
-    });
-}
-*/
 
 const shutdownTimeoutMS = 10_000;
 const shutdownProc = async () => {
