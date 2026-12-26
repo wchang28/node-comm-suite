@@ -4,6 +4,7 @@ export type AppShutdownProc = () => Promise<void>;
 
 export interface AppShutdownEvents {
     "signal-received": (signal: NodeJS.Signals) => void;
+    "shutdown-sequence-started": () => void;
     "successful-shutdown": () => void;
     "error-shutdown": (error: any) => void;
     "shutdown-timeout": (shutdownTimeoutMS: number) => void;
@@ -44,7 +45,8 @@ class AppShutdown extends EventEmitter implements IAppShutdown {
             return;
         }
 		this._isShuttingDown = true;
-
+        
+        this.safeEmit("shutdown-sequence-started");
         let exitCode = 0;
         const exitApp = () => {
             this.safeEmit("app-exit", exitCode);

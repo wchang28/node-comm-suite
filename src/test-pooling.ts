@@ -46,6 +46,8 @@ gracefulAppShutdownHandler(
     shutdownTimeoutMS
 ).on("signal-received", (signal) => {
     console.log(`[${new Date().toISOString()}] Signal received: ${signal}`);
+}).on("shutdown-sequence-started", () => {
+    console.log(`[${new Date().toISOString()}] Shutdown sequence started`);
 }).on("successful-shutdown", () => {
     console.log(`[${new Date().toISOString()}] Successful shutdown`);
 }).on("error-shutdown", (error) => {
