@@ -60,26 +60,27 @@ const app = new TaskLauncherApp(
 console.log(`sessionId=${app.sessionId}`);
 console.log(`allocatedTaskSlots=${app.allocatedTaskSlots}`);
 app.on("starting", () => {
-    console.log(`starting the app...`);
+    console.log(`[${new Date().toISOString()}] starting the task launcher app...`);
 }).on("started", (listenAddr) => {
-    console.log(`app is listening on ${listenAddr}`);
-    console.log(`app health url: ${listenAddr}/health`);
+    console.log(`[${new Date().toISOString()}] task launcher app has started`);
+    console.log(`[${new Date().toISOString()}] task launcher app is listening on ${listenAddr}`);
+    console.log(`[${new Date().toISOString()}] task launcher app health url: ${listenAddr}/health`);
 }).on("stopping", () => {
-    console.log(`stopping the app...`);
+    console.log(`[${new Date().toISOString()}] stopping the task launcher app...`);
 }).on("stopped", () => {
-    console.log(`app has stopped`);
+    console.log(`[${new Date().toISOString()}] task launcher app has stopped`);
 }).on("client-state-change", (newState) => {
-    console.log(`Client state changed: ${newState}`);
+    console.log(`[${new Date().toISOString()}] Client state changed: ${newState}`);
 }).on("client-ready", () => {
-    console.log(`Client is <<ready>>. Connection ID: ${app.connId}`);
+    console.log(`[${new Date().toISOString()}] Client is <<ready>>. Connection ID: ${app.connId}`);
 }).on("connection-id-change", (oldConnId, newConnId) => {
-    console.log(`<<connection-id-change>>. ${oldConnId} ==> ${newConnId}`);
+    console.log(`[${new Date().toISOString()}] <<connection-id-change>>. ${oldConnId} ==> ${newConnId}`);
 }).on("connection-id", (connId) => {
-    console.log(`<<connection-id>>. ConnId: ${connId}`);
+    console.log(`[${new Date().toISOString()}] <<connection-id>>. ConnId: ${connId}`);
 }).on("ping", (timestamp) => {
-    console.log(`<<ping>> received from client at ${timestamp}`);
+    console.log(`[${new Date().toISOString()}] <<ping>> received from client at ${timestamp}`);
 }).on("task-dispatch-received", (j, t) => {
-    console.log(`<<task-dispatch-received>> Task (${j}, ${t}) dispatch received.`);
+    console.log(`[${new Date().toISOString()}] <<task-dispatch-received>> Task (${j}, ${t}) dispatch received.`);
 }).on("task-launched", (j, t, pid) => {
     if (app.usedTaskSlots > app.allocatedTaskSlots) {
         console.error(`!!! used task slots (${app.usedTaskSlots}) exceeded allocated task slots (${app.allocatedTaskSlots}) !!!`);
