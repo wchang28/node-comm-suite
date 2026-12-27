@@ -59,7 +59,9 @@ const app = new TaskLauncherApp(
 );
 console.log(`sessionId=${app.sessionId}`);
 console.log(`allocatedTaskSlots=${app.allocatedTaskSlots}`);
-app.on("started", (listenAddr) => {
+app.on("starting", () => {
+    console.log(`starting the app...`);
+}).on("started", (listenAddr) => {
     console.log(`app is listening on ${listenAddr}`);
     console.log(`app health url: ${listenAddr}/health`);
 }).on("stopping", () => {
