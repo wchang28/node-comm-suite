@@ -19,6 +19,7 @@ import { LocalDispatcherAbstraction } from './local-dispatcher-abstraction.js';
 import { DispatchMonitor } from './dispatch-monitor.js';
 import { authorizationToUserLookupFactory } from '../auth-to-user-lookup-factory.js';
 import { getUserAuthorizationMiddleware, getStaticBearerTokenAuthorizationMiddleWare } from '../auth-middleware.js';
+import { HTTPServerHelper } from '../../http-server-helper.js';
 import { gracefulAppShutdownHandler } from "../../app-shutdown.js";
 
 // Load application configuration from JSON file (default ./batch-dispatcher-config.json, override with env var. CONFIG_FILE_PATH)
@@ -226,23 +227,13 @@ const server = app.listen(PORT, LISTEN_HOST, () => {
     console.log(`Health check: http://${LISTEN_HOST}:${PORT}/health`);
 });
 
-// Disable all built-in Node.js HTTP timeouts
-server.timeout = 0;
-server.keepAliveTimeout = 0;
-server.requestTimeout = 0;
-server.headersTimeout = 0;
+const httpServer = new HTTPServerHelper(server);
+httpServer.disableAllBuiltinTimeouts();
 
 const shutdownTimeoutMS = 10_000;
 const shutdownProc = async () => {
-    const serverClosedPromise = new Promise<void>((resolve) => {
-        server.closeAllConnections();
-        server.close(() => {
-            console.log(`app server <<closed>>`);
-            resolve();
-        });
-    });
     await Promise.all([
-        serverClosedPromise,
+        httpServer.close(),
         dispatcher.stop(),
         dispatchMonitor.stop()
     ]);

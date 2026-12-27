@@ -2,6 +2,7 @@ import * as fs from "fs";
 import {Client} from "../sse-request/client.js";
 import {RequestContent, RequestResponse} from "../sse-request/types.js";
 import {error_message, is_json_content} from "../utils.js";
+import {gracefulAppShutdownHandler} from '../app-shutdown.js';
 
 // Environment Configuration
 // PROXY_SERVER_BASE_URL
@@ -176,6 +177,27 @@ sseClient.on("state-change", (newState) => {
     console.log(`<<request-acked>>. ConnId: ${connId}, ReqId: ${reqId}, Response:`, JSON.stringify(response), "Reply:", JSON.stringify(reply));
 }).on("request-ack-error", (connId, reqId, error) => {
     console.error(`<<request-ack-error>>. ConnId: ${connId}, ReqId: ${reqId}, Error:`, error);
-});
+}).connect();
 
-sseClient.connect();
+const shutdownTimeoutMS = 10_000;
+const shutdownProc = async () => {
+    sseClient.close();
+};
+gracefulAppShutdownHandler(
+    shutdownProc,
+    shutdownTimeoutMS
+).on("signal-received", (signal) => {
+    console.log(`[${new Date().toISOString()}] Signal received: ${signal}`);
+}).on("shutdown-sequence-started", () => {
+    console.log(`[${new Date().toISOString()}] Shutdown sequence started`);
+}).on("successful-shutdown", () => {
+    console.log(`[${new Date().toISOString()}] App successful shutdown`);
+}).on("error-shutdown", (error) => {
+    console.error(`[${new Date().toISOString()}] Error during shutdown:`, error);
+}).on("shutdown-timeout", (shutdownTimeoutMS) => {
+    console.error(`[${new Date().toISOString()}] Shutdown timed out after ${shutdownTimeoutMS}ms`);
+}).on("app-exit", (code) => {
+    console.log(`[${new Date().toISOString()}] App exiting with code ${code}`);
+}).on("already-shutting-down", () => {
+    console.log(`[${new Date().toISOString()}] Already shutting down`);
+});

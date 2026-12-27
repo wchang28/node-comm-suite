@@ -3,6 +3,8 @@ import morgan from 'morgan';
 import helmet from 'helmet';
 import {Connection, ConnectionManager as RequestConnectionManager} from '../sse-request/connection-manager.js';
 import {is_json_content} from '../utils.js';
+import {HTTPServerHelper} from "../http-server-helper.js";
+import {gracefulAppShutdownHandler} from '../app-shutdown.js';
 
 const PORT: number = (process.env.PORT ? parseInt(process.env.PORT) : 8080);
 const LISTEN_HOST: string = process.env.LISTEN_HOST || '0.0.0.0';
@@ -105,7 +107,26 @@ const server = app.listen(PORT, LISTEN_HOST, () => {
     console.log(`Health check: http://${LISTEN_HOST}:${PORT}/health`);
 });
 
-// Disable all built-in Node.js HTTP timeouts
-server.timeout = 0;
-server.requestTimeout = 0;
-server.headersTimeout = 0;
+const httpServer = new HTTPServerHelper(server);
+httpServer.disableAllBuiltinTimeouts();
+
+const shutdownTimeoutMS = 10_000;
+const shutdownProc = () => httpServer.close()
+gracefulAppShutdownHandler(
+    shutdownProc,
+    shutdownTimeoutMS
+).on("signal-received", (signal) => {
+    console.log(`[${new Date().toISOString()}] Signal received: ${signal}`);
+}).on("shutdown-sequence-started", () => {
+    console.log(`[${new Date().toISOString()}] Shutdown sequence started`);
+}).on("successful-shutdown", () => {
+    console.log(`[${new Date().toISOString()}] App successful shutdown`);
+}).on("error-shutdown", (error) => {
+    console.error(`[${new Date().toISOString()}] Error during shutdown:`, error);
+}).on("shutdown-timeout", (shutdownTimeoutMS) => {
+    console.error(`[${new Date().toISOString()}] Shutdown timed out after ${shutdownTimeoutMS}ms`);
+}).on("app-exit", (code) => {
+    console.log(`[${new Date().toISOString()}] App exiting with code ${code}`);
+}).on("already-shutting-down", () => {
+    console.log(`[${new Date().toISOString()}] Already shutting down`);
+});
