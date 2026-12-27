@@ -131,6 +131,7 @@ const server = app.listen(PORT, LISTEN_HOST, () => {
 
 // Disable all built-in Node.js HTTP timeouts
 server.timeout = 0;
+server.keepAliveTimeout = 0;
 server.requestTimeout = 0;
 server.headersTimeout = 0;
 

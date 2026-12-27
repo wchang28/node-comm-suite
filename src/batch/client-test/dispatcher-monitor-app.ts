@@ -2,7 +2,7 @@ import {Client} from "../../sse-request/client.js";
 import { QueueJSON, NodesTrackerJSON, DispatcherStates, JobKillStatRow } from "../types.js";
 import { gracefulAppShutdownHandler } from "../../app-shutdown.js";
 
-const EVENT_URL = process.env.BASE_URL || `http://localhost:8080/dispatcher/events`;
+const EVENT_URL = process.env.EVENT_URL || `http://localhost:8080/dispatcher/events`;
 const ACCESS_TOKEN = process.env.ACCESS_TOKEN || null;
 
 if (!ACCESS_TOKEN) {

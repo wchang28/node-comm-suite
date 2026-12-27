@@ -66,6 +66,8 @@ export function error_message(error: any, defaultMessage?: string): string {
         return error.message;
     } else if (typeof error.message === 'string' && error.message) {
         return error.message;
+    } else if (typeof error.code === 'string' && error.code) {
+        return error.code;
     } else if (typeof error === 'string') {
         return error;
     } else {

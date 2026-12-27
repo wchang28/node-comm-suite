@@ -386,6 +386,7 @@ export class ConnectionManager extends EventEmitter {
                 res.setHeader('Content-Type', 'text/event-stream');
                 res.setHeader('Cache-Control', 'no-cache, no-transform');
                 res.setHeader('Connection', 'keep-alive');
+                res.setHeader('X-Accel-Buffering', 'no');   // disable buffering for SSE in Nginx or similar reverse proxies
                 // Explicitly flush headers immediately (important if compression middleware is used)
                 res.flushHeaders(); 
                 const connection = me.addConnectionImpl(req, res);

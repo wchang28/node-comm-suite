@@ -5,6 +5,7 @@ import { getPoolsLoader } from '../../pools-loader.js';
 import {error_message} from '../../../../utils.js';
 import { RemoteDispatcherAbstraction } from '../../remote-dispatcher-abstraction.js';
 import { createProxyMiddleware } from 'http-proxy-middleware';
+import * as net from "node:net";
 
 const router = express.Router();
 export { router };
@@ -16,6 +17,17 @@ router.get("/", async (req: Request, res: Response) => {
 
 function getProxyToDispatcher(dispatcherPath: string) {
     const defaultFallbackUrl = `http://localhost:8080${dispatcherPath}`;
+    const isRequestSSE = (req: Request) => {
+        const methodIsGET = (req.method === 'GET');
+        const pathEndsWithEvents = req.path.endsWith("/events");
+        const acceptHeaderIsSSE = req.headers.accept === 'text/event-stream';
+        const isSSEReq = methodIsGET && pathEndsWithEvents && acceptHeaderIsSSE;
+        if (isSSEReq) {
+            console.log(`possible SSE request detected: ${req.method} ${req.path}`);
+            console.log("headers:", req.headers);
+        }
+        return isSSEReq;
+    };
     return createProxyMiddleware<express.Request, express.Response>({
         target: defaultFallbackUrl,
         changeOrigin: true,
@@ -29,15 +41,36 @@ function getProxyToDispatcher(dispatcherPath: string) {
             proxyReq: (proxyReq, req, res) => {
                 const { userAuthorizationForDispatcher } = new RequestGetSet(req);
                 proxyReq.setHeader("authorization", userAuthorizationForDispatcher);
+                const isSSE = isRequestSSE(req);
+                if (isSSE) {
+                    // Disable timeouts on the incoming client request/response
+                    req.setTimeout(0);
+                    res.setTimeout(0);
+                    // Disable timeout on the outgoing proxy request
+                    proxyReq.setTimeout(0);
+                    // Set the Connection header to keep-alive for SSE requests
+                    proxyReq.setHeader('Connection', 'keep-alive');
+                    // Enable TCP keep-alive and disable socket timeout on the upstream socket
+                    const configureSocket = (socket: net.Socket) => {
+                        socket.setTimeout(0);
+                        socket.setKeepAlive(true, 60000); // Send TCP keep-alive probes every 60s
+                    };
+                    if (proxyReq.socket) {
+                        configureSocket(proxyReq.socket);
+                    } else {
+                        proxyReq.on('socket', configureSocket);
+                    }
+                }
             },
             error: (err, req, res, target) => {
-                console.error(`Proxy error: ${error_message(err)}`);
+                const error = JSON.parse(JSON.stringify(err));
+                console.error(`<<Proxy error>> for ${req.method} ${req.path}: ${error_message(error)}`);
                 const response:Response = res as any;
                 if (response.headersSent) {
                     response.end(); // Prevent crashing if headers were already sent
                 } else {
                     // Send a custom fallback response (e.g., 502 Bad Gateway)
-                    response.status(502).json({message: `The upstream service is currently unavailable: ${error_message(err)}`});
+                    response.status(502).json({message: `The upstream service is currently unavailable: ${error_message(error)}`});
                 }
             }
         }
