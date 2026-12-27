@@ -6,9 +6,11 @@ import {gracefulAppShutdownHandler} from '../app-shutdown.js';
 
 // Environment Configuration
 // PROXY_SERVER_BASE_URL
+// PROXY_SERVER_BEARER_TOKEN (Bearer token needed to connect to the proxy server)
 // ROUTE_MAP_DEF_JSON
 const PROXY_SERVER_BASE_URL: string = (process.env.PROXY_SERVER_BASE_URL ? process.env.PROXY_SERVER_BASE_URL : `http://localhost:8080`);
 console.log(`PROXY_SERVER_BASE_URL=${PROXY_SERVER_BASE_URL}`);
+const PROXY_SERVER_BEARER_TOKEN: string|null = process.env.PROXY_SERVER_BEARER_TOKEN || null;
 const ROUTE_MAP_DEF_JSON: string = (process.env.ROUTE_MAP_DEF_JSON ? process.env.ROUTE_MAP_DEF_JSON : `route-map.json`);
 console.log(`ROUTE_MAP_DEF_JSON=${ROUTE_MAP_DEF_JSON}`);
 
@@ -156,12 +158,11 @@ async function requestProcessor(request: RequestContent) {
     }
 }
 
-const sseClient = new Client(`${PROXY_SERVER_BASE_URL}/agent/events`, null, requestProcessor);
-
-sseClient.on("state-change", (newState) => {
+const agentClient = new Client(`${PROXY_SERVER_BASE_URL}/agent/events`, PROXY_SERVER_BEARER_TOKEN, requestProcessor);
+agentClient.on("state-change", (newState) => {
     console.log(`Client state changed: ${newState}`);
     if (newState === "ready") {
-        console.log(`Client is ready. Connection ID: ${sseClient.connId}`);
+        console.log(`Client is ready. Connection ID: ${agentClient.connId}`);
     }
 }).on("connection-id-change", (oldConnectId, newConnectId) => {
     console.log(`<<connection-id-change>>. ${oldConnectId} ==> ${newConnectId}`);
@@ -181,7 +182,7 @@ sseClient.on("state-change", (newState) => {
 
 const shutdownTimeoutMS = 10_000;
 const shutdownProc = async () => {
-    sseClient.close();
+    agentClient.close();
 };
 gracefulAppShutdownHandler(
     shutdownProc,
