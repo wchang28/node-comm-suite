@@ -80,28 +80,28 @@ app.on("starting", () => {
 }).on("ping", (timestamp) => {
     console.log(`[${new Date().toISOString()}] <<ping>> received from client at ${timestamp}`);
 }).on("task-dispatch-received", (j, t) => {
-    console.log(`[${new Date().toISOString()}] <<task-dispatch-received>> Task (${j}, ${t}) dispatch received.`);
+    console.log(`<<task-dispatch-received>> Task (${j}, ${t}) dispatch received.`);
 }).on("task-launched", (j, t, pid) => {
     if (app.usedTaskSlots > app.allocatedTaskSlots) {
-        console.error(`!!! used task slots (${app.usedTaskSlots}) exceeded allocated task slots (${app.allocatedTaskSlots}) !!!`);
+        console.error(`[${new Date().toISOString()}] !!! used task slots (${app.usedTaskSlots}) exceeded allocated task slots (${app.allocatedTaskSlots}) !!!`);
     }
     console.log(`<<task-launched>> Task (${j}, ${t}) launched. pid=${pid}`);
 }).on("task-finished", (j, t, pid, durationMS, code) => {
     console.log(`<<task-finished>> Task (${j}, ${t}) finished. pid=${pid}, durationMS=${durationMS}, code=${code}`);
 }).on("task-launch-error", (j, t, errorType, cause) => {
-    console.log(`<<task-launch-error>> Failed to launch task (${j}, ${t}). Error: ${errorType}, Cause: ${cause}`);
+    console.error(`[${new Date().toISOString()}] <<task-launch-error>> Failed to launch task (${j}, ${t}). Error: ${errorType}, Cause: ${cause}`);
 }).on("job-processes-kill-received", (jobId) => {
-    console.log(`<<job-processes-kill-received>> Received request to kill processes for job ${jobId}`);
+    console.log(`[${new Date().toISOString()}] <<job-processes-kill-received>> Received request to kill processes for job ${jobId}`);
 }).on("job-processes-killed", (jobId, numProcesses) => {
     if (numProcesses > 0) {
-        console.log(`<<job-processes-killed>> for job ${jobId}. Number of processes killed: ${numProcesses}`);
+        console.log(`[${new Date().toISOString()}] <<job-processes-killed>> for job ${jobId}. Number of processes killed: ${numProcesses}`);
     } else {
-        console.log(`<<job-processes-killed>> for job ${jobId}. No processes were killed.`);
+        console.log(`[${new Date().toISOString()}] <<job-processes-killed>> for job ${jobId}. No processes were killed.`);
     }
 }).on("system-load-pooled", (info) => {
     //console.log(`<<system-load-pooled>> current loading: ${JSON.stringify(info)}`);
 }).on("system-load-monitor-error", (error) => {
-    console.error(`<<system-load-monitor-error>> System load monitor error: ${error.message}`);
+    console.error(`[${new Date().toISOString()}] <<system-load-monitor-error>> System load monitor error: ${error.message}`);
 });
 app.start();    // Start the app (and the underlying HTTP server)
 
