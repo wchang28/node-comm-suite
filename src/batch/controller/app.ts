@@ -10,6 +10,7 @@ import { router as debugRouter } from './debug/index.js';
 import { router as servicesRouter } from './services/index.js';
 import { getPoolsLoader } from './pools-loader.js';
 import { gracefulAppShutdownHandler } from "../../app-shutdown.js";
+import { HTTPServerHelper } from '../../http-server-helper.js';
 
 const configFilePath = process.env.CONFIG_FILE_PATH ?? "batch-controller-config.json";
 const appConfig = JSON.parse(fs.readFileSync(configFilePath, "utf8")) as AppConfig;
@@ -129,11 +130,8 @@ const server = app.listen(PORT, LISTEN_HOST, () => {
     console.log(`Health check: http://${LISTEN_HOST}:${PORT}/health`);
 });
 
-// Disable all built-in Node.js HTTP timeouts
-server.timeout = 0;
-server.keepAliveTimeout = 0;
-server.requestTimeout = 0;
-server.headersTimeout = 0;
+const httpServer = new HTTPServerHelper(server);
+httpServer.disableAllBuiltinTimeouts();
 
 /**
  * Send an HTTP request to this express app itself.
@@ -161,15 +159,8 @@ async function fetchSelf(path: string, init?: RequestInit): Promise<globalThis.R
 
 const shutdownTimeoutMS = 10_000;
 const shutdownProc = async () => {
-    const serverClosedPromise = new Promise<void>((resolve) => {
-        server.closeAllConnections();
-        server.close(() => {
-            console.log(`app server <<closed>>`);
-            resolve();
-        });
-    });
     await Promise.all([
-        serverClosedPromise,
+        httpServer.close(),
         poolsLoader.close()
     ]);
 };
