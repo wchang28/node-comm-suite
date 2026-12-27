@@ -44,18 +44,12 @@ client.on("ready", () => {
         console.table(d);
     }
 }).on("ping", (timestamp) => {
-    console.log("Ping received at:", timestamp);
+    console.log(`[${new Date().toISOString()}] <<PING>> received from the SSE server at:`, timestamp);
 }).connect();
 
 const shutdownTimeoutMS = 10_000;
 const shutdownProc = async () => {
-    const clientClosePromise = new Promise<void>((resolve) => {
-        client.close();
-        resolve();
-    });
-    await Promise.all([
-        clientClosePromise
-    ]);
+    client.close();
 };
 gracefulAppShutdownHandler(
     shutdownProc,

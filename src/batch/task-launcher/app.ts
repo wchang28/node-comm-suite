@@ -78,7 +78,7 @@ app.on("starting", () => {
 }).on("connection-id", (connId) => {
     console.log(`[${new Date().toISOString()}] <<connection-id>>. ConnId: ${connId}`);
 }).on("ping", (timestamp) => {
-    console.log(`[${new Date().toISOString()}] <<ping>> received from client at ${timestamp}`);
+    console.log(`[${new Date().toISOString()}] <<ping>> received from the SSE server at ${timestamp}`);
 }).on("task-dispatch-received", (j, t) => {
     console.log(`<<task-dispatch-received>> Task (${j}, ${t}) dispatch received.`);
 }).on("task-launched", (j, t, pid) => {
