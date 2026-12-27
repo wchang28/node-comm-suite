@@ -17,14 +17,15 @@ router.get("/", async (req: Request, res: Response) => {
 
 function getProxyToDispatcher(dispatcherPath: string) {
     const defaultFallbackUrl = `http://localhost:8080${dispatcherPath}`;
+    // Function to determine if the incoming request is an SSE request
     const isRequestSSE = (req: Request) => {
         const methodIsGET = (req.method === 'GET');
         const pathEndsWithEvents = req.path.endsWith("/events");
         const acceptHeaderIsSSE = req.headers.accept === 'text/event-stream';
         const isSSEReq = methodIsGET && pathEndsWithEvents && acceptHeaderIsSSE;
         if (isSSEReq) {
-            console.log(`possible SSE request detected: ${req.method} ${req.path}`);
-            console.log("headers:", req.headers);
+            console.log(`${new Date().toISOString()} possible SSE request detected: ${req.method} ${req.path}`);
+            console.log(`${new Date().toISOString()} SSE request headers:`, req.headers);
         }
         return isSSEReq;
     };
@@ -42,6 +43,7 @@ function getProxyToDispatcher(dispatcherPath: string) {
                 const { userAuthorizationForDispatcher } = new RequestGetSet(req);
                 proxyReq.setHeader("authorization", userAuthorizationForDispatcher);
                 const isSSE = isRequestSSE(req);
+                /*
                 if (isSSE) {
                     // Disable timeouts on the incoming client request/response
                     req.setTimeout(0);
@@ -61,10 +63,11 @@ function getProxyToDispatcher(dispatcherPath: string) {
                         proxyReq.on('socket', configureSocket);
                     }
                 }
+                */
             },
             error: (err, req, res, target) => {
                 const error = JSON.parse(JSON.stringify(err));
-                console.error(`<<Proxy error>> for ${req.method} ${req.path}: ${error_message(error)}`);
+                console.error(`${new Date().toISOString()} <<Proxy error>> for ${req.method} ${req.path}: ${error_message(error)}`);
                 const response:Response = res as any;
                 if (response.headersSent) {
                     response.end(); // Prevent crashing if headers were already sent
