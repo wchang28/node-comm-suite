@@ -3,11 +3,16 @@ import morgan from 'morgan';
 import helmet from 'helmet';
 import {Connection, ConnectionManager as RequestConnectionManager} from '../sse-request/connection-manager.js';
 import {is_json_content} from '../utils.js';
+import {getStaticBearerTokenAuthorizationMiddleWare} from "../middleware-utils.js";
 import {HTTPServerHelper} from "../http-server-helper.js";
 import {gracefulAppShutdownHandler} from '../app-shutdown.js';
-
+// environment variables for the server configuration
+// PORT
+// LISTEN_HOST
+// AGENT_BEARER_TOKEN (Bearer token for the agent)
 const PORT: number = (process.env.PORT ? parseInt(process.env.PORT) : 8080);
 const LISTEN_HOST: string = process.env.LISTEN_HOST || '0.0.0.0';
+const AGENT_BEARER_TOKEN: string|null = process.env.AGENT_BEARER_TOKEN || null;
 
 const app = express();
 app.disable('x-powered-by');
@@ -25,13 +30,11 @@ app.get('/', (req: Request, res: Response) => {
     res.status(200).json({message: "ok"});
 });
 
-const agentRouter = express.Router();
-app.use('/agent', agentRouter);
-
+// connection mamager for handling agent client
+/////////////////////////////////////////////////////////////////////////////////////////////////
 const PING_INTERVAL_MS = 30000; // 30 seconds
 const REQUEST_TIMEOUT_MS = 1800000; // 1800000 seconds = 30 mins
 const connectionManager = new RequestConnectionManager(PING_INTERVAL_MS, REQUEST_TIMEOUT_MS, 1);
-
 connectionManager.on("connected", async (connection) => {
     console.log(`client <<connected>>. Connection ID: ${connection.connId}, remoteSocketAddress=${connection.remoteSocketAddress}`);
     console.log(`# of connections = ${connectionManager.numConnections}`);
@@ -41,7 +44,12 @@ connectionManager.on("connected", async (connection) => {
 }).on("connection-rejected", (remoteAddress, remotePort) => {
     console.log(`client <<connection-rejected>>. remoteAddress=${remoteAddress}, remotePort=${remotePort}`);
 });
+/////////////////////////////////////////////////////////////////////////////////////////////////
 
+const agentAuthMiddleware = getStaticBearerTokenAuthorizationMiddleWare(AGENT_BEARER_TOKEN);    // middleware for agent authentication
+const agentRouter = express.Router();   // router for agent connection
+// route /agent
+app.use('/agent', agentAuthMiddleware, agentRouter);
 // SSE endpoint for agent: /agent/events
 connectionManager.setupExpressRouter(agentRouter, "/events");
 
@@ -65,6 +73,7 @@ const agentConnectedCheckMiddleware = (req: Request, res: Response, next: NextFu
     }
 };
 
+// for the the main pass-through request-based traffic
 app.use(
 agentConnectedCheckMiddleware,
 express.json({limit: '999mb'}),
