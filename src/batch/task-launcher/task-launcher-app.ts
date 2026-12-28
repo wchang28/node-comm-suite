@@ -86,6 +86,8 @@ export interface TaskLauncherAppEvents {
     "started": (listenAddr: string) => void;
     "stopping": () => void;
     "stopped": () => void;
+    "start-error": (error: any) => void;
+    "stop-error": (error: any) => void;
     "client-state-change": (newState: ClientState) => void;
     "client-ready": () => void;
     "connection-id-change": (oldConnId: ConnectionId, newConnId: ConnectionId) => void;
@@ -651,7 +653,9 @@ export class TaskLauncherApp extends EventEmitter implements INodeIdentitySource
             if (value) {    // from not starting to starting
                 this.safeEmit("starting");
             } else {    // from starting to not starting
-                this.safeEmit("started", `http://${this.listenHost}:${this.listenPort}`);
+                if (this._server != null) {
+                    this.safeEmit("started", `http://${this.listenHost}:${this.listenPort}`);
+                }
             }
         }
     }
@@ -673,34 +677,56 @@ export class TaskLauncherApp extends EventEmitter implements INodeIdentitySource
         return !this.starting && !this.stopping && (this._server != null);
     }
     // start the app
-    start() {
+    async start() {
         // start the app server
         if (!this.starting && !this.stopping && this._server == null) {
             this.starting = true;
-            this._server = this._app.listen(this.listenPort, this.listenHost, () => {
+            // attempt to start the server
+            try {
+                const ps = new Promise<http.Server>((resolve, reject) => {
+                    const server = this._app.listen(this.listenPort, this.listenHost, (err?: Error) => {
+                        if (err) {
+                            reject(err);
+                        } else {
+                            resolve(server);
+                        }
+                    });
+                });
+                const server = await ps;
                 this._sseClient.connect();  // connect to the SSE dispatcher server
                 if (this._systemLoadMonitoring != null) {
                     this._systemLoadMonitoring.start(); // start monitoring system load
                 }
+                this._server = server;
                 this.starting = false;
-            });
+            } catch (err: any) {
+                this._server = null;
+                this.starting = false;
+                this.safeEmit("start-error", err);
+            }
         }
     }
     // stop the app server and related components
     async stop() {
         if (!this.starting && !this.stopping && this._server != null) {
             this.stopping = true;
-            const httpServer = new HTTPServerHelper(this._server);
-            this._sseClient.close();    // close the SSE client connection
-            const ps = [
-                httpServer.close(),  // stop the web server
-                this.dbPool.close() // close the DB pool
-            ];
-            if (this._systemLoadMonitoring != null) {
-                ps.push(this._systemLoadMonitoring.stop());
+            try {
+                const httpServer = new HTTPServerHelper(this._server);
+                this._sseClient.close();    // close the SSE client connection
+                const ps = [
+                    httpServer.close(),  // stop the web server
+                    this.dbPool.close() // close the DB pool
+                ];
+                if (this._systemLoadMonitoring != null) {
+                    ps.push(this._systemLoadMonitoring.stop());
+                }
+                await Promise.all(ps);    // wait for everything to stop
+            } catch (err: any) {
+                this.safeEmit("stop-error", err);
+                throw err;
+            } finally {
+                this.stopping = false; // reset stopping flag after server has stopped
             }
-            await Promise.all(ps);    // wait for everything to stop
-            this.stopping = false; // reset stopping flag after server has stopped
         }
     }
 }

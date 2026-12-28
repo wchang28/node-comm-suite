@@ -65,6 +65,12 @@ app.on("starting", () => {
     console.log(`[${new Date().toISOString()}] task launcher app has started`);
     console.log(`[${new Date().toISOString()}] task launcher app is listening on ${listenAddr}`);
     console.log(`[${new Date().toISOString()}] task launcher app health url: ${listenAddr}/health`);
+}).on("start-error", (error) => {
+    console.error(`[${new Date().toISOString()}] <<start-error>> ${error}`);
+    console.log(`[${new Date().toISOString()}] App exiting with code 1`);
+    process.exit(1);
+}).on("stop-error", (error) => {
+    console.error(`[${new Date().toISOString()}] <<stop-error>> ${error}`);
 }).on("stopping", () => {
     console.log(`[${new Date().toISOString()}] stopping the task launcher app...`);
 }).on("stopped", () => {
