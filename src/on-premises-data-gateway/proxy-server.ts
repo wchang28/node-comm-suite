@@ -110,10 +110,14 @@ async (req: Request, res: Response) => {
 );
 
 // Start server
-const server = app.listen(PORT, LISTEN_HOST, () => {
-    console.log(`Proxy server running on http://${LISTEN_HOST}:${PORT}`);
-    console.log(`Agent connection SSE endpoint: http://${LISTEN_HOST}:${PORT}/agent/events`);
-    console.log(`Health check: http://${LISTEN_HOST}:${PORT}/health`);
+const server = app.listen(PORT, LISTEN_HOST, (err?: Error) => {
+    if (err) {
+        console.error(`[${new Date().toISOString()}] Failed to start server:`, err);
+        process.exit(1);
+    }
+    console.log(`[${new Date().toISOString()}] Proxy server running on http://${LISTEN_HOST}:${PORT}`);
+    console.log(`[${new Date().toISOString()}] Agent connection SSE endpoint: http://${LISTEN_HOST}:${PORT}/agent/events`);
+    console.log(`[${new Date().toISOString()}] Health check: http://${LISTEN_HOST}:${PORT}/health`);
 });
 
 const httpServer = new HTTPServerHelper(server);
