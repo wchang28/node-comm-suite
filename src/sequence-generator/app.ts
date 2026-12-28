@@ -117,9 +117,10 @@ app.get("/status", async (req: Request, res: Response) => {
     });
 });
 
-const server = app.listen(PORT, LISTEN_HOST, (err?: Error) => {
+const server = app.listen(PORT, LISTEN_HOST, async (err?: Error) => {
     if (err) {
         console.error(`[${new Date().toISOString()}] Failed to start server:`, err);
+        await sequenceGenerator.stop();
         process.exit(1);
     }
     console.log(`[${new Date().toISOString()}] Sequence number generator running on http://${LISTEN_HOST}:${PORT}/`);
