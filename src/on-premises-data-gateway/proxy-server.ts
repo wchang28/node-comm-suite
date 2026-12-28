@@ -113,6 +113,7 @@ async (req: Request, res: Response) => {
 const server = app.listen(PORT, LISTEN_HOST, (err?: Error) => {
     if (err) {
         console.error(`[${new Date().toISOString()}] Failed to start server:`, err);
+        console.log(`[${new Date().toISOString()}] App exiting with code 1`);
         process.exit(1);
     }
     console.log(`[${new Date().toISOString()}] Proxy server running on http://${LISTEN_HOST}:${PORT}`);

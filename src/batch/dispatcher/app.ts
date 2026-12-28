@@ -220,11 +220,20 @@ app.use('/dispatcher', dispatcherRouter);
 dispatcherEventsConnector.setupExpressRouter(dispatcherRouter, "/events");
 
 // Start server
-const server = app.listen(PORT, LISTEN_HOST, () => {
-    console.log(`Server running on http://${LISTEN_HOST}:${PORT}`);
-    console.log(`Task launcher SSE endpoint: http://${LISTEN_HOST}:${PORT}/task-launcher/events`);
-    console.log(`Dispatcher monitor SSE endpoint: http://${LISTEN_HOST}:${PORT}/dispatcher/events`);
-    console.log(`Health check: http://${LISTEN_HOST}:${PORT}/health`);
+const server = app.listen(PORT, LISTEN_HOST, async (err?: Error) => {
+    if (err) {
+        console.error(`[${new Date().toISOString()}] Failed to start server:`, err);
+        await Promise.all([
+            dispatcher.stop(),
+            dispatchMonitor.stop()
+        ]);
+        console.log(`[${new Date().toISOString()}] App exiting with code 1`);
+        process.exit(1);
+    }
+    console.log(`[${new Date().toISOString()}] Server running on http://${LISTEN_HOST}:${PORT}`);
+    console.log(`[${new Date().toISOString()}] Task launcher SSE endpoint: http://${LISTEN_HOST}:${PORT}/task-launcher/events`);
+    console.log(`[${new Date().toISOString()}] Dispatcher monitor SSE endpoint: http://${LISTEN_HOST}:${PORT}/dispatcher/events`);
+    console.log(`[${new Date().toISOString()}] Health check: http://${LISTEN_HOST}:${PORT}/health`);
 });
 
 const httpServer = new HTTPServerHelper(server);
