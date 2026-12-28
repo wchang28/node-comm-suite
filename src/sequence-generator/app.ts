@@ -4,6 +4,9 @@ import morgan from 'morgan';
 import helmet from 'helmet';
 import { access, constants } from 'node:fs/promises';
 import { FileBasedSequenceNumberGenerator } from '../file-based-sequence-number-generator.js';
+import {HTTPServerHelper} from "../http-server-helper.js";
+import {gracefulAppShutdownHandler} from "../app-shutdown.js";
+
 // environment variables
 // 1. PORT and LISTEN_HOST
 // 2. SEQUENCE_JSON_FILE
@@ -116,32 +119,38 @@ app.get("/status", async (req: Request, res: Response) => {
 
 const server = app.listen(PORT, LISTEN_HOST, (err?: Error) => {
     if (err) {
-        console.error('Failed to start server:', err);
+        console.error(`[${new Date().toISOString()}] Failed to start server:`, err);
         process.exit(1);
     }
-    console.log(`Sequence number generator running on http://${LISTEN_HOST}:${PORT}/`);
+    console.log(`[${new Date().toISOString()}] Sequence number generator running on http://${LISTEN_HOST}:${PORT}/`);
+    console.log(`[${new Date().toISOString()}] Health check: http://${LISTEN_HOST}:${PORT}/health`);
     console.log(`Sequence file: ${sequenceFilePath}`);
 });
 
-for (const sig of ['SIGTERM', 'SIGINT'] as const) {
-    process.once(sig, () => {
-        console.log(`${sig} received, shutting down`);
-        const serverClosedPromise = new Promise<void>((resolve) => {
-            console.log(`app server <<closing>>`);
-            server.closeAllConnections();
-            server.close(() => {
-                console.log(`app server <<closed>>`);
-                resolve();
-            });
-        });
-        const promises = Promise.all([
-            serverClosedPromise,
-            sequenceGenerator.stop()
-        ]);
-        promises.then(() => {
-            console.log(`Shutdown complete.`);
-            process.exit(0);
-        })
-        setTimeout(() => process.exit(1), 10_000).unref();
-    });
+const httpServer = new HTTPServerHelper(server);
+
+const shutdownTimeoutMS = 10_000;
+const shutdownProc = async () => {
+    await Promise.all([
+        httpServer.close(),
+        sequenceGenerator.stop()
+    ]);
 }
+gracefulAppShutdownHandler(
+    shutdownProc,
+    shutdownTimeoutMS
+).on("signal-received", (signal) => {
+    console.log(`[${new Date().toISOString()}] Signal received: ${signal}`);
+}).on("shutdown-sequence-started", () => {
+    console.log(`[${new Date().toISOString()}] Shutdown sequence started`);
+}).on("successful-shutdown", () => {
+    console.log(`[${new Date().toISOString()}] App successful shutdown`);
+}).on("error-shutdown", (error) => {
+    console.error(`[${new Date().toISOString()}] Error during shutdown:`, error);
+}).on("shutdown-timeout", (shutdownTimeoutMS) => {
+    console.error(`[${new Date().toISOString()}] Shutdown timed out after ${shutdownTimeoutMS}ms`);
+}).on("app-exit", (code) => {
+    console.log(`[${new Date().toISOString()}] App exiting with code ${code}`);
+}).on("already-shutting-down", () => {
+    console.log(`[${new Date().toISOString()}] Already shutting down`);
+});
