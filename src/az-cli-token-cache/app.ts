@@ -3,7 +3,7 @@ import morgan from 'morgan';
 import helmet from 'helmet';
 import {HTTPServerHelper} from "../http-server-helper.js";
 import {gracefulAppShutdownHandler} from "../app-shutdown.js";
-import { MSEntraIdTokenGrant } from '../ms-entra-id/token-grant.js';
+import { MSEntraIdTokenGrant, type TokenGrantReturn } from '../ms-entra-id/token-grant.js';
 
 // environment variables and configuration:
 // PORT: port number for the server to listen on (default to 8080)
@@ -48,23 +48,12 @@ const msEntraIdOAuth2v2BaseUrl = `https://login.microsoftonline.com/${TENANT_ID}
 const msEntraIdTokenGrantEndpoint = `${msEntraIdOAuth2v2BaseUrl}/token`;
 const tokenGrant = new MSEntraIdTokenGrant(msEntraIdTokenGrantEndpoint, azCliClientID);
 
-let azManagementAccess: { accessToken: string, refreshToken: string } | null = null;   // POWERFUL Multi-Resource Refresh Token (MRRT)
+let azManagementAccess: TokenGrantReturn | null = null;   // POWERFUL Multi-Resource Refresh Token (MRRT)
 
-app.get("/incoming-auth-code", async (req: Request, res: Response) => {
-    const code = req.query.code as string;
-    if (!code) {
-        console.error(`[${new Date().toISOString()}] No auth code received`);
-        res.status(400).json({
-            message: 'No auth code received'
-        });
-    } else {
-        console.log(`[${new Date().toISOString()}] Received incoming auth code: ${code}`);
-        azManagementAccess = await tokenGrant.getAccessFromAuthCode(code, AZ_CLI_REDIREDT_URI);
-        res.json({
-            code: code,
-            azManagementAccess
-        });
-    }
+app.post("/incoming-granted-access", express.json(), async (req: Request, res: Response) => {
+    const access = req.body as TokenGrantReturn;
+    azManagementAccess = access;
+    res.json(azManagementAccess);
 });
 
 const server = app.listen(PORT, LISTEN_HOST, (err?: Error) => {

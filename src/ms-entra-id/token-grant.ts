@@ -1,3 +1,13 @@
+export interface TokenGrantReturn  {
+    token_type: string;
+    scope?: string;
+    expires_in: number;
+    ext_expires_in?: number;
+    access_token: string;
+    refresh_token?: string;
+    id_token?: string;
+}
+
 export class MSEntraIdTokenGrant {
     constructor(
         public readonly tokenGrantEndpoint: string,
@@ -21,7 +31,7 @@ export class MSEntraIdTokenGrant {
                 ...(clientSecret ? { client_secret: clientSecret } : {})
             })
         }).then(response => response.json());
-        return ret;
+        return ret as TokenGrantReturn;
     }
     async getAccessFromRefreshToken(
         refreshToken: string,
@@ -41,6 +51,6 @@ export class MSEntraIdTokenGrant {
                 ...(clientSecret ? { client_secret: clientSecret } : {})
             })
         }).then(response => response.json());
-        return ret;
+        return ret as TokenGrantReturn;
     }
 }

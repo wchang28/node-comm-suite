@@ -86,9 +86,6 @@ app.get("/", async (req: Request, res: Response, next) => {
     } else {
         console.log(`[${new Date().toISOString()}] Received incoming auth code: ${code}`);
         const access = await tokenGrant.getAccessFromAuthCode(code, redirect_uri);
-        const params = new URLSearchParams(access);
-        const redirect_url = `${TOKEN_CACHE_URL}?${params.toString()}`;
-        //res.redirect(redirect_url);
         res.json({
             code,
             access
