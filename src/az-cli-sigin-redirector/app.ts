@@ -7,6 +7,7 @@ import {gracefulAppShutdownHandler} from "../app-shutdown.js";
 // environment variables and configuration:
 // PORT: port number for the server to listen on (default to 8080)
 // LISTEN_HOST: host address for the server to listen on (default to '0.0.0.0')
+// EXTERNAL_PORT: external port for the server (optional, default to the same as PORT)
 // TENANT_ID: Azure tenant ID (required)
 // SIGN_IN_AS: account to sign in as (required)
 // TOKEN_CACHE_URL: url for the token cache server (required)
@@ -16,6 +17,7 @@ const LISTEN_HOST: string = process.env.LISTEN_HOST || '0.0.0.0';
 const TENANT_ID: string = process.env.TENANT_ID || '';
 const TOKEN_CACHE_URL: string = process.env.TOKEN_CACHE_URL || '';
 const SIGN_IN_AS: string = process.env.SIGN_IN_AS || '';
+const EXTERNAL_PORT: number = (process.env.EXTERNAL_PORT ? parseInt(process.env.EXTERNAL_PORT) : PORT);
 
 if (!TENANT_ID) {
     console.error("TENANT_ID environment variable is not set");
@@ -35,7 +37,7 @@ if (!TOKEN_CACHE_URL) {
 const azCliClientID = "04b07795-8ddb-461a-bbee-02f9e1bf7b46";   // Azure CLI client ID
 const msEntraIdOAuth2v2BaseUrl = `https://login.microsoftonline.com/${TENANT_ID}/oauth2/v2.0`;
 const msEntraIdOAuth2v2AuthorizeEndpoint = `${msEntraIdOAuth2v2BaseUrl}/authorize`;
-const redirect_uri = `http://localhost:${PORT}`;
+const redirect_uri = `http://localhost:${EXTERNAL_PORT}`;
 
 function getSignInUrl(prompt: 'login' | 'select_account' = 'login'): string {
     const params = new URLSearchParams({
