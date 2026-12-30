@@ -61,7 +61,6 @@ const msEntraIdTokenGrantEndpoint = `${msEntraIdOAuth2v2BaseUrl}/token`;
 const tokenGrant = new MSEntraIdTokenGrant(msEntraIdTokenGrantEndpoint, azCliClientID);
 
 const tokensCache = new TokensCache();
-tokensCache.resourceDefs = resourceDefs;
 
 const tokensRefreshProc = async () => {
     const mrrtRefreshToken = tokensCache.mrrtRefreshToken;
@@ -93,6 +92,8 @@ tokensCache.on("need-to-refresh-all-resource-accesses", () => {
 }).on("resource-defs-change", (defs) => {
     console.log(`[${new Date().toISOString()}] <<resource-defs-change>>:`, defs);
 });
+
+tokensCache.resourceDefs = resourceDefs;
 
 // Endpoint to accept granted access
 app.post("/accept-granted-access", express.json(), async (req: Request, res: Response) => {
