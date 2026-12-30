@@ -21,7 +21,7 @@ export interface TokensCacheEvents {
 }
 
 export class TokensCache extends EventEmitter {
-    private _managementAccess: TokenGrantReturn | null = null;
+    private _management: ResourceAccess = { id: "az-management", resource: "https://management.azure.com/.default", access: null };
     private _resourceDefs: ResourceDef[] = [];
     private _resourceAccessMap: Record<ResourceId, ResourceAccess> = {};
     constructor() {
@@ -55,21 +55,21 @@ export class TokensCache extends EventEmitter {
         }
     }
     get loggedIn(): boolean {
-        return (this._managementAccess != null);
+        return (this._management.access != null);
     }
-    get managementAccess(): TokenGrantReturn | null {
-        return this._managementAccess;
+    get management(): ResourceAccess {
+        return this._management;
     }
     set managementAccess(access: TokenGrantReturn | null) {
-        if (JSON.stringify(this._managementAccess) !== JSON.stringify(access)) {
-            this._managementAccess = access;
+        if (JSON.stringify(this._management.access) !== JSON.stringify(access)) {
+            this._management.access = access;
             this.safeEmit('management-access-change', access);
             this.safeEmit("change");
         }
     }
     // the POWERFUL multi-resource refresh token (MRRT) from the management access token, if available.
     get mrrtRefreshToken(): string | null {
-        return this._managementAccess?.refresh_token || null;
+        return this._management.access?.refresh_token || null;
     }
     get hasResourceDefs(): boolean {
         return this._resourceDefs && this._resourceDefs.length > 0;
@@ -100,7 +100,7 @@ export class TokensCache extends EventEmitter {
     toJSON() {
         const resources = this._resourceDefs.map(({id}) => this._resourceAccessMap[id]);
         return {
-            managementAccess: this._managementAccess,
+            management: this._management,
             resources: resources
         };
     }
