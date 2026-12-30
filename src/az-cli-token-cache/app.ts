@@ -9,18 +9,12 @@ import { MSEntraIdTokenGrant, type TokenGrantReturn } from '../ms-entra-id/token
 // PORT: port number for the server to listen on (default to 8080)
 // LISTEN_HOST: host address for the server to listen on (default to '0.0.0.0')
 // TENANT_ID: Azure tenant ID (required)
-// AZ_CLI_REDIREDT_URI: redirect_uri for the Azure CLI OAuth flow (required)
 const PORT: number = (process.env.PORT ? parseInt(process.env.PORT) : 8080);
 const LISTEN_HOST: string = process.env.LISTEN_HOST || '0.0.0.0';
 const TENANT_ID: string = process.env.TENANT_ID || '';
-const AZ_CLI_REDIREDT_URI: string = process.env.AZ_CLI_REDIREDT_URI || 'http://localhost:8080';
 
 if (!TENANT_ID) {
     console.error("TENANT_ID environment variable is not set");
-    process.exit(1);
-}
-if (!AZ_CLI_REDIREDT_URI) {
-    console.error("AZ_CLI_REDIREDT_URI environment variable is not set");
     process.exit(1);
 }
 

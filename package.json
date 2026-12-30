@@ -25,6 +25,7 @@
     "sequence-generator": "node dist/sequence-generator/app.js",
     "entra-id-token-to-user": "node dist/entra-id-token-to-user/app.js",
     "az-cli-sigin-redirector": "node dist/az-cli-sigin-redirector/app.js",
+    "az-cli-token-cache": "node dist/az-cli-token-cache/app.js",
     "postinstall": "npm run transpile"
   },
   "author": "Wen Chang",
