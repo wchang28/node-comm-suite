@@ -107,7 +107,12 @@ app.post("/accept-granted-access", express.json(), async (req: Request, res: Res
     res.json(tokensCache.toJSON());
 });
 
-app.get("/reload-resource-defs", (req: Request, res: Response) => {
+const resourceRouter = express.Router();
+app.use("/resource", resourceRouter);
+resourceRouter.get("/", (req: Request, res: Response) => {
+    res.json(tokensCache.resourceDefs);
+});
+resourceRouter.get("/reload", (req: Request, res: Response) => {
     const resourceDefs = loadResourceDefs(RESOURCE_DEFS_JSON_FILE);
     tokensCache.resourceDefs = resourceDefs;
     res.json(resourceDefs);
