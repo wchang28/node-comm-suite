@@ -84,29 +84,29 @@ app.get("/", async (req: Request, res: Response, next) => {
         });
     } else {
         console.log(`[${new Date().toISOString()}] Received incoming auth code: ${code}`);
-        let access: TokenGrantReturn | null = null;
+        let granted_access: TokenGrantReturn | null = null;
         let cache_ret: any = null;
         try {
-            access = await tokenGrant.getAccessFromAuthCode(code, redirect_uri);
+            granted_access = await tokenGrant.getAccessFromAuthCode(code, redirect_uri);
             const response = await fetch(TOKEN_CACHE_URL, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
                 },
-                body: JSON.stringify(access)
+                body: JSON.stringify(granted_access)
             });
             try {
                 cache_ret = await response.json();
-                res.json({code, access, cache_ret});
+                res.json({code, granted_access, cache_ret});
             } catch (err) {
-                res.json({code, access, cache_ret: null});
+                res.json({code, granted_access, cache_ret: null});
             }
         } catch (err) {
-            console.error(`[${new Date().toISOString()}] Failed to post access to token cache:`, err);
-            if (access) {
-                res.json({code, access, cache_ret: null});
+            console.error(`[${new Date().toISOString()}] Failed to post granted access to token cache:`, err);
+            if (granted_access) {
+                res.json({code, granted_access, cache_ret: null});
             } else {
-                res.json({code, access: null, cache_ret: null});
+                res.json({code, granted_access: null, cache_ret: null});
             }
         }
     }
