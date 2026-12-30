@@ -24,6 +24,7 @@
     "on-premises-agent": "node dist/on-premises-data-gateway/agent.js",
     "sequence-generator": "node dist/sequence-generator/app.js",
     "entra-id-token-to-user": "node dist/entra-id-token-to-user/app.js",
+    "az-cli-sigin-redirector": "node dist/az-cli-sigin-redirector/app.js",
     "postinstall": "npm run transpile"
   },
   "author": "Wen Chang",
