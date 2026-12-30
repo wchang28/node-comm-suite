@@ -50,7 +50,7 @@ const tokenGrant = new MSEntraIdTokenGrant(msEntraIdTokenGrantEndpoint, azCliCli
 
 let azManagementAccess: TokenGrantReturn | null = null;   // POWERFUL Multi-Resource Refresh Token (MRRT)
 
-app.post("/incoming-granted-access", express.json(), async (req: Request, res: Response) => {
+app.post("/accept-granted-access", express.json(), async (req: Request, res: Response) => {
     const access = req.body as TokenGrantReturn;
     azManagementAccess = access;
     res.json(azManagementAccess);
