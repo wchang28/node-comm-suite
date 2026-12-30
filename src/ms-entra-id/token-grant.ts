@@ -1,8 +1,8 @@
 export interface TokenGrantReturn  {
     token_type: string;
     scope?: string;
-    expires_in: number;
-    ext_expires_in?: number;
+    expires_in: number; // in seconds
+    ext_expires_in?: number;    // in seconds
     access_token: string;
     refresh_token?: string;
     id_token?: string;

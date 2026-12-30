@@ -10,6 +10,8 @@ export interface ResourceDef {
 }
 
 export interface ResourceAccess extends ResourceDef {
+    grant_time: number | null;
+    expiration_time: number | null;
     access: TokenGrantReturn | null;
 }
 
@@ -21,7 +23,13 @@ export interface TokensCacheEvents {
 }
 
 export class TokensCache extends EventEmitter {
-    private _management: ResourceAccess = { id: "az-management", resource: "https://management.azure.com/.default", access: null };
+    private _management: ResourceAccess = {
+        id: "az-management",
+        resource: "https://management.azure.com/.default",
+        grant_time: null,
+        expiration_time: null,
+        access: null
+    };
     private _resourceDefs: ResourceDef[] = [];
     private _resourceAccessMap: Record<ResourceId, ResourceAccess> = {};
     constructor() {
@@ -63,6 +71,10 @@ export class TokensCache extends EventEmitter {
     set managementAccess(access: TokenGrantReturn | null) {
         if (JSON.stringify(this._management.access) !== JSON.stringify(access)) {
             this._management.access = access;
+            const grant_time = Date.now();
+            const expiration_time = grant_time + (access?.expires_in ?? 0) * 1000;
+            this._management.grant_time = grant_time;
+            this._management.expiration_time = expiration_time;
             this.safeEmit('management-access-change', access);
             this.safeEmit("change");
         }
@@ -82,7 +94,7 @@ export class TokensCache extends EventEmitter {
             this._resourceDefs = defs;
             this._resourceAccessMap = {};
             for (const def of defs) {
-                this._resourceAccessMap[def.id] = { ...def, access: null };
+                this._resourceAccessMap[def.id] = { ...def,  grant_time: null, expiration_time: null, access: null};
             }
             this.safeEmit('resource-defs-change', defs);
             this.safeEmit("change");
@@ -92,9 +104,13 @@ export class TokensCache extends EventEmitter {
         return this._resourceAccessMap[resourceId] || null;
     }
     setResourceAccess(resourceId: ResourceId, access: TokenGrantReturn): void {
-        const current = this._resourceAccessMap[resourceId];
-        if (!current || JSON.stringify(current.access) !== JSON.stringify(access)) {
-            this._resourceAccessMap[resourceId].access = access;
+        const resource = this._resourceAccessMap[resourceId];
+        if (resource && JSON.stringify(resource.access) !== JSON.stringify(access)) {
+            resource.access = access;
+            const grant_time = Date.now();
+            const expiration_time = grant_time + (access?.expires_in ?? 0) * 1000;
+            resource.grant_time = grant_time;
+            resource.expiration_time = expiration_time;
         }
     }
     toJSON() {
