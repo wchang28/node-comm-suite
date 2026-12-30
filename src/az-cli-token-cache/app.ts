@@ -44,6 +44,7 @@ const tokenGrant = new MSEntraIdTokenGrant(msEntraIdTokenGrantEndpoint, azCliCli
 
 let azManagementAccess: TokenGrantReturn | null = null;   // POWERFUL Multi-Resource Refresh Token (MRRT)
 
+// Endpoint to accept granted access
 app.post("/accept-granted-access", express.json(), async (req: Request, res: Response) => {
     const access = req.body as TokenGrantReturn;
     azManagementAccess = access;
@@ -58,6 +59,7 @@ const server = app.listen(PORT, LISTEN_HOST, (err?: Error) => {
     }
     console.log(`[${new Date().toISOString()}] Server running on http://${LISTEN_HOST}:${PORT}`);
     console.log(`[${new Date().toISOString()}] Health check: http://${LISTEN_HOST}:${PORT}/health`);
+    console.log(`[${new Date().toISOString()}] Accept granted access endpoint: http://${LISTEN_HOST}:${PORT}/accept-granted-access`);
 });
 const httpServer = new HTTPServerHelper(server);
 
