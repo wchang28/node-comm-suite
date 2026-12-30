@@ -137,6 +137,7 @@ export class TokensCache extends EventEmitter {
         return `${yyyy}-${mm}-${dd} ${hh}:${min}:${ss}`;
     }
     toJSON() {
+        const nowTime = Date.now();
         const minResourceExpirationTime = this.minResourceExpirationTime;
         const minResourceExpiration: string | null = (minResourceExpirationTime ? this.formatTime(minResourceExpirationTime) : null);
         const resources = this._resourceDefs.map(({id}) => this._resourceAccessMap[id]);
@@ -144,6 +145,8 @@ export class TokensCache extends EventEmitter {
             loggedIn: this.loggedIn,
             minResourceExpirationTime,
             minResourceExpiration,
+            nowTime,
+            now: this.formatTime(nowTime),
             management: this._management,
             resources: resources
         };
