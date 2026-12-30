@@ -3,6 +3,7 @@ import morgan from 'morgan';
 import helmet from 'helmet';
 import {HTTPServerHelper} from "../http-server-helper.js";
 import {gracefulAppShutdownHandler} from "../app-shutdown.js";
+import { MSEntraIdTokenGrant } from '../ms-entra-id/token-grant.js';
 
 // environment variables and configuration:
 // PORT: port number for the server to listen on (default to 8080)
@@ -37,7 +38,9 @@ if (!TOKEN_CACHE_URL) {
 const azCliClientID = "04b07795-8ddb-461a-bbee-02f9e1bf7b46";   // Azure CLI client ID
 const msEntraIdOAuth2v2BaseUrl = `https://login.microsoftonline.com/${TENANT_ID}/oauth2/v2.0`;
 const msEntraIdOAuth2v2AuthorizeEndpoint = `${msEntraIdOAuth2v2BaseUrl}/authorize`;
-const redirect_uri = `http://localhost:${EXTERNAL_PORT}`;
+const msEntraIdTokenGrantEndpoint = `${msEntraIdOAuth2v2BaseUrl}/token`;
+const tokenGrant = new MSEntraIdTokenGrant(msEntraIdTokenGrantEndpoint, azCliClientID);
+const redirect_uri = `http://localhost:${EXTERNAL_PORT}`;   // redirect URI for the Azure CLI OAuth flow
 
 function getSignInUrl(prompt: 'login' | 'select_account' = 'login'): string {
     const params = new URLSearchParams({
@@ -72,15 +75,25 @@ app.get('/health', (req: Request, res: Response) => {
 
 // code workflows redirect url traffic came in from the browser
 // Redirect this traffic to the token cache URL
-app.get("/", (req: Request, res: Response, next) => {
+app.get("/", async (req: Request, res: Response, next) => {
     const code = req.query.code as string;
-    console.log(`[${new Date().toISOString()}] Received code: ${code}`);
-    const params = new URLSearchParams({
-        code
-    });
-    const redirect_url = `${TOKEN_CACHE_URL}?${params.toString()}`;
-    console.log(`[${new Date().toISOString()}] Redirecting browser to: ${redirect_url}`);
-    res.redirect(redirect_url);
+    if (!code) {
+        console.error(`[${new Date().toISOString()}] No auth code received`);
+        res.status(400).json({
+            message: 'No auth code received'
+        });
+        return;
+    } else {
+        console.log(`[${new Date().toISOString()}] Received incoming auth code: ${code}`);
+        const access = await tokenGrant.getAccessFromAuthCode(code, redirect_uri);
+        const params = new URLSearchParams(access);
+        const redirect_url = `${TOKEN_CACHE_URL}?${params.toString()}`;
+        //res.redirect(redirect_url);
+        res.json({
+            code,
+            access
+        });
+    }
 });
 
 app.get('/info', (req: Request, res: Response) => {

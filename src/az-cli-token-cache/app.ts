@@ -3,7 +3,7 @@ import morgan from 'morgan';
 import helmet from 'helmet';
 import {HTTPServerHelper} from "../http-server-helper.js";
 import {gracefulAppShutdownHandler} from "../app-shutdown.js";
-import { MSEntraIdTokenGrant } from "../ms-entra-id-token-grant.js";
+import { MSEntraIdTokenGrant } from '../ms-entra-id/token-grant.js';
 
 // environment variables and configuration:
 // PORT: port number for the server to listen on (default to 8080)
