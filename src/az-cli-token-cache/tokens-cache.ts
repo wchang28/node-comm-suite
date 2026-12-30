@@ -113,9 +113,23 @@ export class TokensCache extends EventEmitter {
             resource.expiration_time = expiration_time;
         }
     }
+    get minResourceExpirationTime(): number | null {
+        let minTime: number | null = this._management.expiration_time || null;
+        for (const resourceId in this._resourceAccessMap) {
+            const resource = this._resourceAccessMap[resourceId];
+            if (resource.expiration_time != null) {
+                if (minTime === null || resource.expiration_time < minTime) {
+                    minTime = resource.expiration_time;
+                }
+            }
+        }
+        return minTime;
+    }
     toJSON() {
         const resources = this._resourceDefs.map(({id}) => this._resourceAccessMap[id]);
         return {
+            loggedIn: this.loggedIn,
+            minResourceExpirationTime: this.minResourceExpirationTime,
             management: this._management,
             resources: resources
         };
