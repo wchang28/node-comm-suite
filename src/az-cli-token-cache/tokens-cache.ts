@@ -125,11 +125,25 @@ export class TokensCache extends EventEmitter {
         }
         return minTime;
     }
+    // format time into yyyy-mm-dd hh:mm:ss
+    formatTime(time: number): string {
+        const date = new Date(time);
+        const yyyy = date.getFullYear();
+        const mm = String(date.getMonth() + 1).padStart(2, '0');
+        const dd = String(date.getDate()).padStart(2, '0');
+        const hh = String(date.getHours()).padStart(2, '0');
+        const min = String(date.getMinutes()).padStart(2, '0');
+        const ss = String(date.getSeconds()).padStart(2, '0');
+        return `${yyyy}-${mm}-${dd} ${hh}:${min}:${ss}`;
+    }
     toJSON() {
+        const minResourceExpirationTime = this.minResourceExpirationTime;
+        const minResourceExpiration: string | null = (minResourceExpirationTime ? this.formatTime(minResourceExpirationTime) : null);
         const resources = this._resourceDefs.map(({id}) => this._resourceAccessMap[id]);
         return {
             loggedIn: this.loggedIn,
-            minResourceExpirationTime: this.minResourceExpirationTime,
+            minResourceExpirationTime,
+            minResourceExpiration,
             management: this._management,
             resources: resources
         };
