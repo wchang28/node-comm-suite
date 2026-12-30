@@ -41,14 +41,16 @@ const msEntraIdOAuth2v2AuthorizeEndpoint = `${msEntraIdOAuth2v2BaseUrl}/authoriz
 const msEntraIdTokenGrantEndpoint = `${msEntraIdOAuth2v2BaseUrl}/token`;
 const tokenGrant = new MSEntraIdTokenGrant(msEntraIdTokenGrantEndpoint, azCliClientID);
 const redirect_uri = `http://localhost:${EXTERNAL_PORT}`;   // redirect URI for the Azure CLI OAuth flow
+const resource = 'https://management.azure.com/.default';
+const scope = `openid profile email offline_access ${resource}`;
 
 function getSignInUrl(prompt: 'login' | 'select_account' = 'login'): string {
     const params = new URLSearchParams({
         client_id: azCliClientID,
         response_type: 'code',
-        redirect_uri: redirect_uri,
+        redirect_uri,
         response_mode: 'query',
-        scope: 'openid profile email offline_access https://management.azure.com/.default',
+        scope,
         prompt: prompt || 'login'
     });
     return `${msEntraIdOAuth2v2AuthorizeEndpoint}?${params.toString()}`;
@@ -118,6 +120,9 @@ app.get('/info', (req: Request, res: Response) => {
         login_hint: `In a browser, go to the URL pointed by the 'sign_in_url' field and sign in with the account ${SIGN_IN_AS}`,
         tenant_id: TENANT_ID,
         client_id: azCliClientID,
+        redirect_uri,
+        resource,
+        scope,
         sign_in_url: getSignInUrl('login'),
         token_cache_url: TOKEN_CACHE_URL,
     });
