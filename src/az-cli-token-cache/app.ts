@@ -4,6 +4,8 @@ import helmet from 'helmet';
 import {HTTPServerHelper} from "../http-server-helper.js";
 import {gracefulAppShutdownHandler} from "../app-shutdown.js";
 import { MSEntraIdTokenGrant, type TokenGrantReturn } from '../ms-entra-id/token-grant.js';
+import { TokensCache } from '../az-cli-token-cache/tokens-cache.js';
+import {SequentialProcessor} from "../sequential-processor.js";
 
 // environment variables and configuration:
 // PORT: port number for the server to listen on (default to 8080)
@@ -42,13 +44,54 @@ const msEntraIdOAuth2v2BaseUrl = `https://login.microsoftonline.com/${TENANT_ID}
 const msEntraIdTokenGrantEndpoint = `${msEntraIdOAuth2v2BaseUrl}/token`;
 const tokenGrant = new MSEntraIdTokenGrant(msEntraIdTokenGrantEndpoint, azCliClientID);
 
-let azManagementAccess: TokenGrantReturn | null = null;   // POWERFUL Multi-Resource Refresh Token (MRRT)
+const tokensCache = new TokensCache();
+
+const tokensRefreshProc = async () => {
+    const mrrtRefreshToken = tokensCache.mrrtRefreshToken;
+    if (mrrtRefreshToken) {
+        const resourceDefs = tokensCache.resourceDefs;
+        const promises = resourceDefs.map(async ({id, resource}) => {
+            const access = await tokenGrant.getAccessFromRefreshToken(mrrtRefreshToken, resource);
+            return {id, access};
+        });
+        const results = await Promise.all(promises);
+        results.forEach(({id, access}) => {
+            tokensCache.setResourceAccess(id, access);
+        });
+    }
+};
+
+const tokenRefreshProcessor = new SequentialProcessor<void, void>(tokensRefreshProc);
+tokenRefreshProcessor.on("processed", () => {
+    console.log(`[${new Date().toISOString()}] <<tokens-refresh-processed>>`);
+}).on("process-error", (error) => {
+    console.error(`[${new Date().toISOString()}] <<tokens-refresh-process-error>>:`, error);
+}).start();
+
+tokensCache.on("need-to-refresh-all-resource-accesses", () => {
+    console.log(`[${new Date().toISOString()}] <<need-to-refresh-all-resource-accesses>>`);
+    tokenRefreshProcessor.submit();
+}).on("management-access-change", (access) => {
+    console.log(`[${new Date().toISOString()}] <<management-access-change>>:`, access);
+}).on("resource-defs-change", (defs) => {
+    console.log(`[${new Date().toISOString()}] <<resource-defs-change>>:`, defs);
+});
 
 // Endpoint to accept granted access
 app.post("/accept-granted-access", express.json(), async (req: Request, res: Response) => {
     const access = req.body as TokenGrantReturn;
-    azManagementAccess = access;
-    res.json(azManagementAccess);
+    tokensCache.managementAccess = access;
+    // await for the token refresh processor to complete processing
+    await new Promise<void>((resolve) => {
+        tokenRefreshProcessor.once("processed", () => {
+            resolve();
+        });
+    });
+    res.json(tokensCache.toJSON());
+});
+
+app.get("/cache", (req: Request, res: Response) => {
+    res.json(tokensCache.toJSON());
 });
 
 const server = app.listen(PORT, LISTEN_HOST, (err?: Error) => {
@@ -64,7 +107,12 @@ const server = app.listen(PORT, LISTEN_HOST, (err?: Error) => {
 const httpServer = new HTTPServerHelper(server);
 
 const shutdownTimeoutMS = 10_000;
-const shutdownProc = () => httpServer.close();
+const shutdownProc = async () => {
+    await Promise.all([
+        httpServer.close(),
+        tokenRefreshProcessor.stop()
+    ]);
+};
 gracefulAppShutdownHandler(
     shutdownProc,
     shutdownTimeoutMS

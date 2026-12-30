@@ -97,4 +97,11 @@ export class TokensCache extends EventEmitter {
             this._resourceAccessMap[resourceId].access = access;
         }
     }
+    toJSON() {
+        const resources = this._resourceDefs.map(({id}) => this._resourceAccessMap[id]);
+        return {
+            managementAccess: this._managementAccess,
+            resources: resources
+        };
+    }
 }
