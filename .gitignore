@@ -64,3 +64,4 @@ batch-controller-config*.json
 batch-dispatcher-config*.json
 batch-task-launcher-config*.json
 batch-pool-defs*.json
+resource-defs*.json

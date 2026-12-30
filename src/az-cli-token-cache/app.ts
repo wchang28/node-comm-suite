@@ -2,23 +2,39 @@ import express, { Request, Response} from 'express';
 import morgan from 'morgan';
 import helmet from 'helmet';
 import {HTTPServerHelper} from "../http-server-helper.js";
+import fs from 'node:fs';
 import {gracefulAppShutdownHandler} from "../app-shutdown.js";
 import { MSEntraIdTokenGrant, type TokenGrantReturn } from '../ms-entra-id/token-grant.js';
-import { TokensCache } from '../az-cli-token-cache/tokens-cache.js';
+import { TokensCache, type ResourceDef } from '../az-cli-token-cache/tokens-cache.js';
 import {SequentialProcessor} from "../sequential-processor.js";
 
 // environment variables and configuration:
 // PORT: port number for the server to listen on (default to 8080)
 // LISTEN_HOST: host address for the server to listen on (default to '0.0.0.0')
 // TENANT_ID: Azure tenant ID (required)
+// RESOURCE_DEFS_JSON_FILE: resource definitions in JSON file (required)
 const PORT: number = (process.env.PORT ? parseInt(process.env.PORT) : 8080);
 const LISTEN_HOST: string = process.env.LISTEN_HOST || '0.0.0.0';
 const TENANT_ID: string = process.env.TENANT_ID || '';
+const RESOURCE_DEFS_JSON_FILE: string = process.env.RESOURCE_DEFS_JSON_FILE || 'resource-defs.json';
 
 if (!TENANT_ID) {
     console.error("TENANT_ID environment variable is not set");
     process.exit(1);
 }
+
+if (!RESOURCE_DEFS_JSON_FILE) {
+    console.error("RESOURCE_DEFS_JSON_FILE environment variable is not set");
+    process.exit(1);
+}
+
+// open resource definitions JSON file
+function loadResourceDefs(filePath: string): ResourceDef[] {
+    return JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+}
+const resourceDefs = loadResourceDefs(RESOURCE_DEFS_JSON_FILE);
+console.log("Loaded resource definitions:");
+console.table(resourceDefs);
 
 const app = express();
 app.disable('x-powered-by');
@@ -45,6 +61,7 @@ const msEntraIdTokenGrantEndpoint = `${msEntraIdOAuth2v2BaseUrl}/token`;
 const tokenGrant = new MSEntraIdTokenGrant(msEntraIdTokenGrantEndpoint, azCliClientID);
 
 const tokensCache = new TokensCache();
+tokensCache.resourceDefs = resourceDefs;
 
 const tokensRefreshProc = async () => {
     const mrrtRefreshToken = tokensCache.mrrtRefreshToken;
@@ -88,6 +105,12 @@ app.post("/accept-granted-access", express.json(), async (req: Request, res: Res
         });
     });
     res.json(tokensCache.toJSON());
+});
+
+app.get("/reload-resource-defs", (req: Request, res: Response) => {
+    const resourceDefs = loadResourceDefs(RESOURCE_DEFS_JSON_FILE);
+    tokensCache.resourceDefs = resourceDefs;
+    res.json(resourceDefs);
 });
 
 app.get("/cache", (req: Request, res: Response) => {
