@@ -18,7 +18,7 @@ export class MSEntraIdTokenGrant {
         redirectUri: string,
         clientSecret: string|null = null
     ) {
-        const ret = await fetch(this.tokenGrantEndpoint, {
+        const response = await fetch(this.tokenGrantEndpoint, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/x-www-form-urlencoded'
@@ -30,7 +30,8 @@ export class MSEntraIdTokenGrant {
                 client_id: this.clientId,
                 ...(clientSecret ? { client_secret: clientSecret } : {})
             })
-        }).then(response => response.json());
+        });
+        const ret = await response.json();
         return ret as TokenGrantReturn;
     }
     async getAccessFromRefreshToken(
@@ -38,7 +39,7 @@ export class MSEntraIdTokenGrant {
         resource: string,
         clientSecret: string|null = null
     ) {
-        const ret = await fetch(this.tokenGrantEndpoint, {
+        const response = await fetch(this.tokenGrantEndpoint, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/x-www-form-urlencoded'
@@ -50,7 +51,8 @@ export class MSEntraIdTokenGrant {
                 scope: `openid profile email offline_access ${resource}`,
                 ...(clientSecret ? { client_secret: clientSecret } : {})
             })
-        }).then(response => response.json());
+        });
+        const ret = await response.json();
         return ret as TokenGrantReturn;
     }
 }

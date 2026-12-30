@@ -3,7 +3,7 @@ import morgan from 'morgan';
 import helmet from 'helmet';
 import {HTTPServerHelper} from "../http-server-helper.js";
 import {gracefulAppShutdownHandler} from "../app-shutdown.js";
-import { MSEntraIdTokenGrant } from '../ms-entra-id/token-grant.js';
+import { MSEntraIdTokenGrant, type TokenGrantReturn } from '../ms-entra-id/token-grant.js';
 
 // environment variables and configuration:
 // PORT: port number for the server to listen on (default to 8080)
@@ -82,14 +82,33 @@ app.get("/", async (req: Request, res: Response, next) => {
         res.status(400).json({
             message: 'No auth code received'
         });
-        return;
     } else {
         console.log(`[${new Date().toISOString()}] Received incoming auth code: ${code}`);
-        const access = await tokenGrant.getAccessFromAuthCode(code, redirect_uri);
-        res.json({
-            code,
-            access
-        });
+        let access: TokenGrantReturn | null = null;
+        let cache_ret: any = null;
+        try {
+            access = await tokenGrant.getAccessFromAuthCode(code, redirect_uri);
+            const response = await fetch(TOKEN_CACHE_URL, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(access)
+            });
+            try {
+                cache_ret = await response.json();
+                res.json({code, access, cache_ret});
+            } catch (err) {
+                res.json({code, access, cache_ret: null});
+            }
+        } catch (err) {
+            console.error(`[${new Date().toISOString()}] Failed to post access to token cache:`, err);
+            if (access) {
+                res.json({code, access, cache_ret: null});
+            } else {
+                res.json({code, access: null, cache_ret: null});
+            }
+        }
     }
 });
 
