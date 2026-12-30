@@ -125,9 +125,10 @@ export class TokensCache extends EventEmitter {
         }
         return minTime;
     }
-    // format time into yyyy-mm-dd hh:mm:ss
+    // format time into local time yyyy-mm-dd hh:mm:ss
     formatTime(time: number): string {
         const date = new Date(time);
+        /*
         const yyyy = date.getFullYear();
         const mm = String(date.getMonth() + 1).padStart(2, '0');
         const dd = String(date.getDate()).padStart(2, '0');
@@ -135,6 +136,9 @@ export class TokensCache extends EventEmitter {
         const min = String(date.getMinutes()).padStart(2, '0');
         const ss = String(date.getSeconds()).padStart(2, '0');
         return `${yyyy}-${mm}-${dd} ${hh}:${min}:${ss}`;
+        */
+       const formatted = date.toLocaleString('sv-SE'); 
+       return formatted;
     }
     toJSON() {
         const nowTime = Date.now();
