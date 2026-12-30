@@ -5,13 +5,13 @@ import {HTTPServerHelper} from "../http-server-helper.js";
 import {gracefulAppShutdownHandler} from "../app-shutdown.js";
 
 // environment variables and configuration:
-// PORT: port number for the server to listen on (default to 8083)
+// PORT: port number for the server to listen on (default to 8080)
 // LISTEN_HOST: host address for the server to listen on (default to '0.0.0.0')
 // TENANT_ID: Azure tenant ID (required)
 // SIGN_IN_AS: account to sign in as (required)
 // TOKEN_CACHE_URL: url for the token cache server (required)
 
-const PORT: number = (process.env.PORT ? parseInt(process.env.PORT) : 8083);
+const PORT: number = (process.env.PORT ? parseInt(process.env.PORT) : 8080);
 const LISTEN_HOST: string = process.env.LISTEN_HOST || '0.0.0.0';
 const TENANT_ID: string = process.env.TENANT_ID || '';
 const TOKEN_CACHE_URL: string = process.env.TOKEN_CACHE_URL || '';
