@@ -1,0 +1,100 @@
+import { type TokenGrantReturn } from '../ms-entra-id/token-grant.js';
+import {EventEmitter} from 'node:events';
+
+export type ResourceId = string;
+export type Resource = string;
+
+export interface ResourceDef {
+    id: ResourceId;
+    resource: Resource;
+}
+
+export interface ResourceAccess extends ResourceDef {
+    access: TokenGrantReturn | null;
+}
+
+export interface TokensCacheEvents {
+    "management-access-change": (access: TokenGrantReturn | null) => void;
+    "resource-defs-change": (defs: ResourceDef[]) => void;
+    "change": () => void;
+    "need-to-refresh-all-resource-accesses": () => void;
+}
+
+export class TokensCache extends EventEmitter {
+    private _managementAccess: TokenGrantReturn | null = null;
+    private _resourceDefs: ResourceDef[] = [];
+    private _resourceAccessMap: Record<ResourceId, ResourceAccess> = {};
+    constructor() {
+        super();
+        this.on("change", () => {
+            if (this.loggedIn && this.hasResourceDefs) {
+                this.safeEmit('need-to-refresh-all-resource-accesses');
+            }
+        });
+    }
+    on<K extends keyof TokensCacheEvents>(event: K, listener: TokensCacheEvents[K]): this {
+        return super.on(event, listener);
+    }
+    off<K extends keyof TokensCacheEvents>(event: K, listener: TokensCacheEvents[K]): this {
+        return super.off(event, listener);
+    }
+    once<K extends keyof TokensCacheEvents>(event: K, listener: TokensCacheEvents[K]): this {
+        return super.once(event, listener);
+    }
+    emit<K extends keyof TokensCacheEvents>(event: K, ...args: Parameters<TokensCacheEvents[K]>): boolean {
+        return super.emit(event, ...args);
+    }
+    safeEmit<K extends keyof TokensCacheEvents>(
+        event: K,
+        ...args: Parameters<TokensCacheEvents[K]>
+    ): void {
+        try {
+            this.emit(event, ...args);
+        } catch (error) {
+            console.error(`Error emitting event "${String(event)}":`, error);
+        }
+    }
+    get loggedIn(): boolean {
+        return (this._managementAccess != null);
+    }
+    get managementAccess(): TokenGrantReturn | null {
+        return this._managementAccess;
+    }
+    set managementAccess(access: TokenGrantReturn | null) {
+        if (JSON.stringify(this._managementAccess) !== JSON.stringify(access)) {
+            this._managementAccess = access;
+            this.safeEmit('management-access-change', access);
+            this.safeEmit("change");
+        }
+    }
+    // the POWERFUL multi-resource refresh token (MRRT) from the management access token, if available.
+    get mrrtRefreshToken(): string | null {
+        return this._managementAccess?.refresh_token || null;
+    }
+    get hasResourceDefs(): boolean {
+        return this._resourceDefs && this._resourceDefs.length > 0;
+    }
+    get resourceDefs(): ResourceDef[] {
+        return this._resourceDefs;
+    }
+    set resourceDefs(defs: ResourceDef[]) {
+        if (JSON.stringify(this._resourceDefs) !== JSON.stringify(defs)) {
+            this._resourceDefs = defs;
+            this._resourceAccessMap = {};
+            for (const def of defs) {
+                this._resourceAccessMap[def.id] = { ...def, access: null };
+            }
+            this.safeEmit('resource-defs-change', defs);
+            this.safeEmit("change");
+        }
+    }
+    getResourceAccess(resourceId: ResourceId): ResourceAccess | null {
+        return this._resourceAccessMap[resourceId] || null;
+    }
+    setResourceAccess(resourceId: ResourceId, access: TokenGrantReturn): void {
+        const current = this._resourceAccessMap[resourceId];
+        if (!current || JSON.stringify(current.access) !== JSON.stringify(access)) {
+            this._resourceAccessMap[resourceId].access = access;
+        }
+    }
+}
