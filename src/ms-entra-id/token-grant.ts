@@ -8,10 +8,12 @@ export interface TokenGrantReturn  {
     id_token?: string;
 }
 
+export type Resource = string;
+
 export class MSEntraIdTokenGrant {
     constructor(
         public readonly tokenGrantEndpoint: string,
-        public readonly clientId: string
+        public readonly clientId: string    // granting app client id
     ) {}
     async getAccessFromAuthCode(
         authCode: string,
@@ -34,11 +36,15 @@ export class MSEntraIdTokenGrant {
         const ret = await response.json();
         return ret as TokenGrantReturn;
     }
+    static getResourceScope(resource: Resource) {
+        return `openid profile email offline_access ${resource}`;
+    }
     async getAccessFromRefreshToken(
         refreshToken: string,
-        resource: string,
+        resource: Resource,
         clientSecret: string|null = null
     ) {
+        const scope = MSEntraIdTokenGrant.getResourceScope(resource);
         const response = await fetch(this.tokenGrantEndpoint, {
             method: 'POST',
             headers: {
@@ -48,7 +54,7 @@ export class MSEntraIdTokenGrant {
                 grant_type: 'refresh_token',
                 refresh_token: refreshToken,
                 client_id: this.clientId,
-                scope: `openid profile email offline_access ${resource}`,
+                scope,
                 ...(clientSecret ? { client_secret: clientSecret } : {})
             })
         });

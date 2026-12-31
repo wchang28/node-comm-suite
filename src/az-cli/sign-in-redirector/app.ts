@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import {HTTPServerHelper} from "../../http-server-helper.js";
 import {gracefulAppShutdownHandler} from "../../app-shutdown.js";
 import {az_cli_client_id} from '../utils.js';
+import {OAuth2v2Endpoints} from '../../ms-entra-id/oauth2-endpoints.js';
 import { MSEntraIdTokenGrant, type TokenGrantReturn } from '../../ms-entra-id/token-grant.js';
 
 // environment variables and configuration:
@@ -36,15 +37,14 @@ if (!TOKEN_CACHE_URL) {
     process.exit(1);
 }
 
-const msEntraIdOAuth2v2BaseUrl = `https://login.microsoftonline.com/${TENANT_ID}/oauth2/v2.0`;
-const msEntraIdOAuth2v2AuthorizeEndpoint = `${msEntraIdOAuth2v2BaseUrl}/authorize`;
-const msEntraIdTokenGrantEndpoint = `${msEntraIdOAuth2v2BaseUrl}/token`;
-const tokenGrant = new MSEntraIdTokenGrant(msEntraIdTokenGrantEndpoint, az_cli_client_id);
-const redirect_uri = `http://localhost:${EXTERNAL_PORT}`;   // redirect URI for the Azure CLI OAuth flow
+const oauth2Endpoints = new OAuth2v2Endpoints(TENANT_ID);
+const { authorizeEndpoint , tokenGrantEndpoint } = oauth2Endpoints;
+const tokenGrant = new MSEntraIdTokenGrant(tokenGrantEndpoint, az_cli_client_id);
+const redirect_uri = `http://localhost:${EXTERNAL_PORT}`;   // redirect URI for the Azure CLI OAuth code flow
 const resource = 'https://management.azure.com/.default';
 const scope = `openid profile email offline_access ${resource}`;
 
-function getSignInUrl(prompt: 'login' | 'select_account' = 'login'): string {
+function getAuthCodeWorkflowSignInUrl(prompt: 'login' | 'select_account' = 'login'): string {
     const params = new URLSearchParams({
         client_id: az_cli_client_id,
         response_type: 'code',
@@ -53,7 +53,7 @@ function getSignInUrl(prompt: 'login' | 'select_account' = 'login'): string {
         scope,
         prompt: prompt || 'login'
     });
-    return `${msEntraIdOAuth2v2AuthorizeEndpoint}?${params.toString()}`;
+    return `${authorizeEndpoint}?${params.toString()}`;
 }
 
 const app = express();
@@ -123,7 +123,7 @@ app.get('/info', (req: Request, res: Response) => {
         redirect_uri,
         resource,
         scope,
-        sign_in_url: getSignInUrl('login'),
+        sign_in_url: getAuthCodeWorkflowSignInUrl('login'),
         token_cache_url: TOKEN_CACHE_URL,
     });
 });

@@ -5,6 +5,7 @@ import {HTTPServerHelper} from "../../http-server-helper.js";
 import fs from 'node:fs';
 import {gracefulAppShutdownHandler} from "../../app-shutdown.js";
 import {az_cli_client_id} from '../utils.js';
+import {OAuth2v2Endpoints} from '../../ms-entra-id/oauth2-endpoints.js';
 import { MSEntraIdTokenGrant, type TokenGrantReturn } from '../../ms-entra-id/token-grant.js';
 import { TokensCache, type ResourceDef } from './tokens-cache.js';
 import {SequentialProcessor} from "../../sequential-processor.js";
@@ -56,9 +57,9 @@ app.get('/health', (req: Request, res: Response) => {
     });
 });
 
-const msEntraIdOAuth2v2BaseUrl = `https://login.microsoftonline.com/${TENANT_ID}/oauth2/v2.0`;
-const msEntraIdTokenGrantEndpoint = `${msEntraIdOAuth2v2BaseUrl}/token`;
-const tokenGrant = new MSEntraIdTokenGrant(msEntraIdTokenGrantEndpoint, az_cli_client_id);
+const oauth2Endpoints = new OAuth2v2Endpoints(TENANT_ID);
+const {tokenGrantEndpoint} = oauth2Endpoints;
+const tokenGrant = new MSEntraIdTokenGrant(tokenGrantEndpoint, az_cli_client_id);
 
 const tokensCache = new TokensCache();
 
