@@ -1,9 +1,10 @@
 import express, { Request, Response} from 'express';
 import morgan from 'morgan';
 import helmet from 'helmet';
-import {HTTPServerHelper} from "../http-server-helper.js";
-import {gracefulAppShutdownHandler} from "../app-shutdown.js";
-import { MSEntraIdTokenGrant, type TokenGrantReturn } from '../ms-entra-id/token-grant.js';
+import {HTTPServerHelper} from "../../http-server-helper.js";
+import {gracefulAppShutdownHandler} from "../../app-shutdown.js";
+import {az_cli_client_id} from '../utils.js';
+import { MSEntraIdTokenGrant, type TokenGrantReturn } from '../../ms-entra-id/token-grant.js';
 
 // environment variables and configuration:
 // PORT: port number for the server to listen on (default to 8080)
@@ -35,18 +36,17 @@ if (!TOKEN_CACHE_URL) {
     process.exit(1);
 }
 
-const azCliClientID = "04b07795-8ddb-461a-bbee-02f9e1bf7b46";   // Azure CLI client ID
 const msEntraIdOAuth2v2BaseUrl = `https://login.microsoftonline.com/${TENANT_ID}/oauth2/v2.0`;
 const msEntraIdOAuth2v2AuthorizeEndpoint = `${msEntraIdOAuth2v2BaseUrl}/authorize`;
 const msEntraIdTokenGrantEndpoint = `${msEntraIdOAuth2v2BaseUrl}/token`;
-const tokenGrant = new MSEntraIdTokenGrant(msEntraIdTokenGrantEndpoint, azCliClientID);
+const tokenGrant = new MSEntraIdTokenGrant(msEntraIdTokenGrantEndpoint, az_cli_client_id);
 const redirect_uri = `http://localhost:${EXTERNAL_PORT}`;   // redirect URI for the Azure CLI OAuth flow
 const resource = 'https://management.azure.com/.default';
 const scope = `openid profile email offline_access ${resource}`;
 
 function getSignInUrl(prompt: 'login' | 'select_account' = 'login'): string {
     const params = new URLSearchParams({
-        client_id: azCliClientID,
+        client_id: az_cli_client_id,
         response_type: 'code',
         redirect_uri,
         response_mode: 'query',
@@ -116,10 +116,10 @@ app.get("/", async (req: Request, res: Response, next) => {
 
 app.get('/info', (req: Request, res: Response) => {
     res.json({
-        description: `Impersonating Azure CLI (client_id=${azCliClientID}) to get the POWERFUL Multi-Resource Refresh Token (MRRT)`,
+        description: `Impersonating Azure CLI (client_id=${az_cli_client_id}) to get the POWERFUL Multi-Resource Refresh Token (MRRT)`,
         login_hint: `In a browser, go to the URL pointed by the 'sign_in_url' field and sign in with the account ${SIGN_IN_AS}`,
         tenant_id: TENANT_ID,
-        client_id: azCliClientID,
+        client_id: az_cli_client_id,
         redirect_uri,
         resource,
         scope,

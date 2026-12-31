@@ -1,12 +1,13 @@
 import express, { Request, Response} from 'express';
 import morgan from 'morgan';
 import helmet from 'helmet';
-import {HTTPServerHelper} from "../http-server-helper.js";
+import {HTTPServerHelper} from "../../http-server-helper.js";
 import fs from 'node:fs';
-import {gracefulAppShutdownHandler} from "../app-shutdown.js";
-import { MSEntraIdTokenGrant, type TokenGrantReturn } from '../ms-entra-id/token-grant.js';
-import { TokensCache, type ResourceDef } from '../az-cli-token-cache/tokens-cache.js';
-import {SequentialProcessor} from "../sequential-processor.js";
+import {gracefulAppShutdownHandler} from "../../app-shutdown.js";
+import {az_cli_client_id} from '../utils.js';
+import { MSEntraIdTokenGrant, type TokenGrantReturn } from '../../ms-entra-id/token-grant.js';
+import { TokensCache, type ResourceDef } from './tokens-cache.js';
+import {SequentialProcessor} from "../../sequential-processor.js";
 
 // environment variables and configuration:
 // PORT: port number for the server to listen on (default to 8080)
@@ -55,10 +56,9 @@ app.get('/health', (req: Request, res: Response) => {
     });
 });
 
-const azCliClientID = "04b07795-8ddb-461a-bbee-02f9e1bf7b46";   // Azure CLI client ID
 const msEntraIdOAuth2v2BaseUrl = `https://login.microsoftonline.com/${TENANT_ID}/oauth2/v2.0`;
 const msEntraIdTokenGrantEndpoint = `${msEntraIdOAuth2v2BaseUrl}/token`;
-const tokenGrant = new MSEntraIdTokenGrant(msEntraIdTokenGrantEndpoint, azCliClientID);
+const tokenGrant = new MSEntraIdTokenGrant(msEntraIdTokenGrantEndpoint, az_cli_client_id);
 
 const tokensCache = new TokensCache();
 

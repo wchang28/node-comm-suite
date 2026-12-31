@@ -1,4 +1,4 @@
-import { type TokenGrantReturn } from '../ms-entra-id/token-grant.js';
+import { type TokenGrantReturn } from '../../ms-entra-id/token-grant.js';
 import {EventEmitter} from 'node:events';
 
 export type ResourceId = string;
