@@ -9,6 +9,7 @@ import {OAuth2v2Endpoints} from '../../ms-entra-id/oauth2-endpoints.js';
 import { MSEntraIdTokenGrant, type TokenGrantReturn } from '../../ms-entra-id/token-grant.js';
 import { TokensCache, type ResourceDef } from './tokens-cache.js';
 import {SequentialProcessor} from "../../sequential-processor.js";
+import {Pooling} from "../../pooling.js";
 
 // environment variables and configuration:
 // PORT: port number for the server to listen on (default to 8080)
@@ -93,6 +94,25 @@ tokensCache.on("need-to-refresh-all-resource-accesses", () => {
 }).on("resource-defs-change", (defs) => {
     console.log(`[${new Date().toISOString()}] <<resource-defs-change>>:`, defs);
 });
+
+const POOLING_INTERVAL_MINUTES = 1; // Interval at which to check for token expiration and refresh access
+const EXPIRATION_BUFFER_MINUTES = 10;   // Buffer time before token expiration to refresh access
+const pooling = new Pooling<void>(async () => {
+    const mrrtRefreshToken = tokensCache.mrrtRefreshToken;
+    if (    mrrtRefreshToken
+        &&  tokensCache.minResourceExpirationTime != null
+        &&  Date.now() >= tokensCache.minResourceExpirationTime - EXPIRATION_BUFFER_MINUTES * 60 * 1000
+    ) {
+        console.log(`[${new Date().toISOString()}] <<refreshing>> Azure Resource Management access tokens...`);
+        const access = await tokenGrant.getAccessFromRefreshToken(
+            mrrtRefreshToken,
+            tokensCache.management.resource
+        );
+        tokensCache.managementAccess = access;
+        console.log(`[${new Date().toISOString()}] Azure Resource Management access tokens refreshed`);
+    }
+}, POOLING_INTERVAL_MINUTES * 60 * 1000);
+pooling.start();
 
 tokensCache.resourceDefs = resourceDefs;
 

@@ -68,13 +68,19 @@ export class TokensCache extends EventEmitter {
     get management(): ResourceAccess {
         return this._management;
     }
+    // The management access token for Azure Resource Management.
     set managementAccess(access: TokenGrantReturn | null) {
         if (JSON.stringify(this._management.access) !== JSON.stringify(access)) {
+            if (access) {
+                if (!access.refresh_token) {
+                    throw new Error("MRRT refresh token is missing in the access token");
+                }
+            }
             this._management.access = access;
             const grant_time = Date.now();
             const expiration_time = grant_time + (access?.expires_in ?? 0) * 1000;
-            this._management.grant_time = grant_time;
-            this._management.expiration_time = expiration_time;
+            this._management.grant_time = (access ? grant_time : null);
+            this._management.expiration_time = (access ? expiration_time : null);
             this.safeEmit('management-access-change', access);
             this.safeEmit("change");
         }
