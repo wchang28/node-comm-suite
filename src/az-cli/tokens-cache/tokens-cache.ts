@@ -139,9 +139,10 @@ export class TokensCache extends EventEmitter {
         return minTime;
     }
     // format time into local time yyyy-mm-dd hh:mm:ss
-    formatTime(time: number): string {
-        const date = new Date(time);
-        /*
+    formatLocalTime(time: number): string {
+        let date = new Date(time);
+        const offsetMinutes = date.getTimezoneOffset();
+        date = new Date(date.getTime() - offsetMinutes * 60000);
         const yyyy = date.getFullYear();
         const mm = String(date.getMonth() + 1).padStart(2, '0');
         const dd = String(date.getDate()).padStart(2, '0');
@@ -149,21 +150,18 @@ export class TokensCache extends EventEmitter {
         const min = String(date.getMinutes()).padStart(2, '0');
         const ss = String(date.getSeconds()).padStart(2, '0');
         return `${yyyy}-${mm}-${dd} ${hh}:${min}:${ss}`;
-        */
-       const formatted = date.toLocaleString('sv-SE'); 
-       return formatted;
     }
     toJSON() {
         const nowTime = Date.now();
         const minResourceExpirationTime = this.minResourceExpirationTime;
-        const minResourceExpiration: string | null = (minResourceExpirationTime ? this.formatTime(minResourceExpirationTime) : null);
+        const minResourceExpiration: string | null = (minResourceExpirationTime ? this.formatLocalTime(minResourceExpirationTime) : null);
         const resources = this._resourceDefs.map(({id}) => this._resourceAccessMap[id]);
         return {
             loggedIn: this.loggedIn,
             minResourceExpirationTime,
             minResourceExpiration,
             nowTime,
-            now: this.formatTime(nowTime),
+            now: this.formatLocalTime(nowTime),
             management: this._management,
             resources: resources
         };
