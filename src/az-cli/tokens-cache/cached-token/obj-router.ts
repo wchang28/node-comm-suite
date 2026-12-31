@@ -1,12 +1,28 @@
-import express, {Request, Response, NextFunction} from 'express';
+import express, {Request, Response} from 'express';
 import { RequestGetSet } from '../request-get-set.js';
+import type { ResourceAccess } from '../tokens-cache.js';
 
 const router = express.Router();
 export { router };
 
+export function extendsResourceAccess(resourceAccess: ResourceAccess) {
+    const expiration_time = resourceAccess?.expiration_time;
+    const nowTime = Date.now();
+    const tokenExpired: boolean | null = (expiration_time != null ? nowTime > expiration_time : null);
+    const msToExpired = (expiration_time != null ? expiration_time - nowTime : null);
+    const minutesToExpired = (msToExpired != null ? msToExpired / 60000 : null);
+    const output = {
+        ...resourceAccess,
+        nowTime,
+        tokenExpired,
+        minutesToExpired,
+    }
+    return output;
+}
+
 router.get("/", (req: Request, res: Response) => {
     const {resourceAccess} = new RequestGetSet(req);
-    res.json(resourceAccess);
+    res.json(extendsResourceAccess(resourceAccess));
 });
 
 router.get("/access-token", (req: Request, res: Response) => {

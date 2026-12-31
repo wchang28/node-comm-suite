@@ -1,6 +1,6 @@
 import express, {Request, Response, NextFunction} from 'express';
 import { RequestGetSet } from '../request-get-set.js';
-import {router as objRouter} from './obj-router.js';
+import {router as objRouter, extendsResourceAccess} from './obj-router.js';
 import {type ResourceId, az_management_resource_id} from '../tokens-cache.js';
 
 const router = express.Router();
@@ -8,7 +8,25 @@ export { router };
 
 router.get("/", (req: Request, res: Response) => {
     const tokensCache = new RequestGetSet(req).tokensCache;
-    res.json(tokensCache.toJSON());
+    const {
+        loggedIn,
+        minResourceExpirationTime,
+        minResourceExpiration,
+        nowTime,
+        now,
+        management,
+        resources
+    } = tokensCache.toJSON();
+    const output = {
+        loggedIn,
+        minResourceExpirationTime,
+        minResourceExpiration,
+        nowTime,
+        now,
+        management: extendsResourceAccess(management),
+        resources: resources.map(extendsResourceAccess)
+    };
+    res.json(output);
 });
 
 router.use("/:resource_id", (req: Request, res: Response, next: NextFunction) => {
@@ -24,7 +42,7 @@ router.use("/:resource_id", (req: Request, res: Response, next: NextFunction) =>
             } else {
                 const resourceAccess = tokensCache.getResourceAccess(resourceId);
                 if (!resourceAccess) {
-                    throw new Error(`Resource access (${resourceId}) not found`);
+                    throw new Error(`Resource with ID ${resourceId} not found`);
                 } else {
                     req_gs.resourceAccess = resourceAccess;
                 }
