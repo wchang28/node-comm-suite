@@ -57,7 +57,7 @@ async function processRequest(requestEnvelope: RequestEnvelope) {
     try {
         const responseEnvelope = await makeRequest(requestEnvelope);
         const output = {request: requestEnvelope, response: responseEnvelope};
-        const outputFilePath = path.join(queueResponsesFolder, `${requestEnvelope.reqId}.json`);
+        const outputFilePath = path.join(queueResponsesFolder, `${reqId}.json`);
         await fs.writeFile(outputFilePath, JSON.stringify(output, null, 2));
     } catch (err) {
         console.error(`[${new Date().toISOString()}] Failed to process request: ${reqId}`, err);
