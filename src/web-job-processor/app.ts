@@ -7,7 +7,8 @@ import {Pooling} from "../pooling.js";
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {RequestContent, type RequestEnvelope, type RequestAckData as ResponseEnvelope, type RequestResponse} from "../sse-request/types.js";
-import {SequentialProcessor} from "../sequential-processor.js"
+import {SequentialProcessor} from "../sequential-processor.js";
+import {is_json_content} from "../utils.js";
 
 const PORT: number = (process.env.PORT ? parseInt(process.env.PORT) : 8080);
 const LISTEN_HOST: string = process.env.LISTEN_HOST || '0.0.0.0';
@@ -43,7 +44,28 @@ app.get('/health', (req: Request, res: Response) => {
 const BASE_URL = "http://localhost:8080";
 
 async function fetchRequest(requestContent: RequestContent) {
-    return {status: 200, body: null, headers:{}} as RequestResponse;
+    const {path, method, body, headers} = requestContent;
+    const url = `${BASE_URL}${path}`;
+    const response = await fetch(url, {method, body, headers});
+    const responseBody = await response.text();
+    let status = response.status;
+    let responseHeaders: Record<string, string> = {};
+    response.headers.forEach((value, key) => {
+        responseHeaders[key] = value;
+    });
+    let resBody: any = (responseBody ? responseBody : null);
+    const resContentType = responseHeaders['content-type'];
+    if (resContentType && is_json_content(resContentType) && resBody) {
+        try {
+            resBody = JSON.parse(responseBody);
+        } catch (err) {
+            console.error(`[${new Date().toISOString()}] Failed to parse JSON response:`, err);
+            status = 500;
+            resBody = {message: "Failed to parse JSON response"};
+            responseHeaders = {"content-type": "application/json"};
+        }
+    }
+    return {status, body: resBody, headers: {...responseHeaders}} as RequestResponse;
 }
 
 async function makeRequest(requestEnvelope: RequestEnvelope) {
