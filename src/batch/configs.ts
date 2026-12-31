@@ -1,7 +1,4 @@
-export interface WebServerConfig {
-    listenPort?: number | null;
-    listenHost?: string | null;
-}
+import { type WebServerConfig } from "../config.js";
 
 export interface AuthConfig {
     userLookupUrn: string;  // URN for looking up users based on authorization information
@@ -12,3 +9,5 @@ export interface SystemLoadingMonitorConfig {
     bearerToken?: string | null;
     poolingIntervalMS?: number | null;
 }
+
+export type {WebServerConfig};
