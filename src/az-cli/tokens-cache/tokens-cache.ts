@@ -142,6 +142,8 @@ export class TokensCache extends EventEmitter {
     formatTime(epochTime: number): string {
         let date = new Date();
         const offsetMinutes = date.getTimezoneOffset();
+        console.log(`date: ${date}`);
+        console.log(`offsetMinutes: ${offsetMinutes}`);
         date = new Date(epochTime - offsetMinutes * 60000);
         const yyyy = date.getFullYear();
         const mm = String(date.getMonth() + 1).padStart(2, '0');
