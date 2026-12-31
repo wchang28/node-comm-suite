@@ -160,7 +160,8 @@ const shutdownTimeoutMS = 10_000;
 const shutdownProc = async () => {
     await Promise.all([
         httpServer.close(),
-        tokenRefreshProcessor.stop()
+        tokenRefreshProcessor.stop(),
+        pooling.stop()
     ]);
 };
 gracefulAppShutdownHandler(
