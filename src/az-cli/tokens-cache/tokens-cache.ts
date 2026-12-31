@@ -139,8 +139,10 @@ export class TokensCache extends EventEmitter {
         return minTime;
     }
     // format time into local time yyyy-mm-dd hh:mm:ss
-    formatTime(time: number): string {
-        const date = new Date(time);
+    formatTime(epochTime: number): string {
+        let date = new Date();
+        const offsetMinutes = date.getTimezoneOffset();
+        date = new Date(epochTime - offsetMinutes * 60000);
         const yyyy = date.getFullYear();
         const mm = String(date.getMonth() + 1).padStart(2, '0');
         const dd = String(date.getDate()).padStart(2, '0');
