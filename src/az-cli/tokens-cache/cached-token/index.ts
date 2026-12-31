@@ -33,6 +33,21 @@ router.get("/", (req: Request, res: Response) => {
     res.json(extendsTokensCacheJSON(tokensCache));
 });
 
+router.get("/tokens-expired", (req: Request, res: Response) => {
+    const {tokensCache} = new RequestGetSet(req);
+    const { management, resources } = extendsTokensCacheJSON(tokensCache);
+    const expiredResourceIds: ResourceId[] = [];
+    if (management.tokenExpired != null && management.tokenExpired) {
+        expiredResourceIds.push(management.id);
+    }
+    for (const resource of resources) {
+        if (resource.tokenExpired != null && resource.tokenExpired) {
+            expiredResourceIds.push(resource.id);
+        }
+    }
+    res.json(expiredResourceIds);
+});
+
 router.use("/:resource_id", (req: Request, res: Response, next: NextFunction) => {
     const resourceId = req.params.resource_id as ResourceId;
     if (!resourceId) {
