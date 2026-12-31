@@ -3,7 +3,7 @@ import morgan from 'morgan';
 import helmet from 'helmet';
 import {HTTPServerHelper} from "../../http-server-helper.js";
 import {gracefulAppShutdownHandler} from "../../app-shutdown.js";
-import {az_cli_client_id} from '../utils.js';
+import {az_cli_client_id, az_management_resouece} from '../utils.js';
 import {OAuth2v2Endpoints} from '../../ms-entra-id/oauth2-endpoints.js';
 import { MSEntraIdTokenGrant, type TokenGrantReturn } from '../../ms-entra-id/token-grant.js';
 
@@ -39,10 +39,8 @@ if (!TOKEN_CACHE_URL) {
 
 const oauth2Endpoints = new OAuth2v2Endpoints(TENANT_ID);
 const { authorizeEndpoint , tokenGrantEndpoint } = oauth2Endpoints;
-const tokenGrant = new MSEntraIdTokenGrant(tokenGrantEndpoint, az_cli_client_id);
 const redirect_uri = `http://localhost:${EXTERNAL_PORT}`;   // redirect URI for the Azure CLI OAuth code flow
-const resource = 'https://management.azure.com/.default';
-const scope = `openid profile email offline_access ${resource}`;
+const scope = MSEntraIdTokenGrant.getResourceScope(az_management_resouece);
 
 function getAuthCodeWorkflowSignInUrl(prompt: 'login' | 'select_account' = 'login'): string {
     const params = new URLSearchParams({
@@ -89,6 +87,7 @@ app.get("/", async (req: Request, res: Response, next) => {
         let granted_access: TokenGrantReturn | null = null;
         let cache_ret: any = null;
         try {
+            const tokenGrant = new MSEntraIdTokenGrant(tokenGrantEndpoint, az_cli_client_id);
             granted_access = await tokenGrant.getAccessFromAuthCode(code, redirect_uri);
             const response = await fetch(TOKEN_CACHE_URL, {
                 method: 'POST',
@@ -121,7 +120,7 @@ app.get('/info', (req: Request, res: Response) => {
         tenant_id: TENANT_ID,
         client_id: az_cli_client_id,
         redirect_uri,
-        resource,
+        resource: az_management_resouece,
         scope,
         sign_in_url: getAuthCodeWorkflowSignInUrl('login'),
         token_cache_url: TOKEN_CACHE_URL,

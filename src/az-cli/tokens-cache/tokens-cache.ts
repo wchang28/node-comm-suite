@@ -1,8 +1,8 @@
-import { type TokenGrantReturn } from '../../ms-entra-id/token-grant.js';
+import { type TokenGrantReturn, type Resource } from '../../ms-entra-id/token-grant.js';
+import {az_management_resouece} from '../utils.js';
 import {EventEmitter} from 'node:events';
 
 export type ResourceId = string;
-export type Resource = string;
 
 export interface ResourceDef {
     id: ResourceId;
@@ -25,7 +25,7 @@ export interface TokensCacheEvents {
 export class TokensCache extends EventEmitter {
     private _management: ResourceAccess = {
         id: "az-management",
-        resource: "https://management.azure.com/.default",
+        resource: az_management_resouece,
         grant_time: null,
         expiration_time: null,
         access: null
