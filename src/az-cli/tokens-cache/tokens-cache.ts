@@ -4,6 +4,8 @@ import {EventEmitter} from 'node:events';
 
 export type ResourceId = string;
 
+export const az_management_resource_id: ResourceId = "az-management";
+
 export interface ResourceDef {
     id: ResourceId;
     resource: Resource;
@@ -24,7 +26,7 @@ export interface TokensCacheEvents {
 
 export class TokensCache extends EventEmitter {
     private _management: ResourceAccess = {
-        id: "az-management",
+        id: az_management_resource_id,
         resource: az_management_resouece,
         grant_time: null,
         expiration_time: null,

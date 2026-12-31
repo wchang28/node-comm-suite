@@ -1,4 +1,4 @@
-import express, { Request, Response} from 'express';
+import express, { Request, Response, NextFunction } from 'express';
 import morgan from 'morgan';
 import helmet from 'helmet';
 import {HTTPServerHelper} from "../../http-server-helper.js";
@@ -10,6 +10,8 @@ import { MSEntraIdTokenGrant, type TokenGrantReturn } from '../../ms-entra-id/to
 import { TokensCache, type ResourceDef } from './tokens-cache.js';
 import {SequentialProcessor} from "../../sequential-processor.js";
 import {Pooling} from "../../pooling.js";
+import { router as cachedTokenRouter } from './cached-token/index.js';
+import { RequestGetSet } from './request-get-set.js';
 
 // environment variables and configuration:
 // PORT: port number for the server to listen on (default to 8080)
@@ -62,7 +64,12 @@ const oauth2Endpoints = new OAuth2v2Endpoints(TENANT_ID);
 const {tokenGrantEndpoint} = oauth2Endpoints;
 const tokenGrant = new MSEntraIdTokenGrant(tokenGrantEndpoint, az_cli_client_id);
 
-const tokensCache = new TokensCache();
+const tokensCache = new TokensCache();  // tokens cache instance
+
+app.use((req: Request, res: Response, next: NextFunction) => {
+    new RequestGetSet(req).tokensCache = tokensCache;
+    next();
+});
 
 const tokensRefreshProc = async () => {
     const mrrtRefreshToken = tokensCache.mrrtRefreshToken;
@@ -112,7 +119,9 @@ const pooling = new Pooling<void>(async () => {
         console.log(`[${new Date().toISOString()}] Azure Resource Management access tokens refreshed`);
     }
 }, POOLING_INTERVAL_MINUTES * 60 * 1000);
-pooling.start();
+pooling.on("calling-callback", () => {
+    console.log(`[${new Date().toISOString()}] <<pinging-token-expiration>>: ${Date.now()}`);
+}).start();
 
 tokensCache.resourceDefs = resourceDefs;
 
@@ -140,9 +149,7 @@ resourceRouter.get("/reload", (req: Request, res: Response) => {
     res.json(resourceDefs);
 });
 
-app.get("/cache", (req: Request, res: Response) => {
-    res.json(tokensCache.toJSON());
-});
+app.use("/cached-token", cachedTokenRouter);
 
 const server = app.listen(PORT, LISTEN_HOST, (err?: Error) => {
     if (err) {
