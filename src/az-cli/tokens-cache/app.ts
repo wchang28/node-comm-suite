@@ -10,7 +10,7 @@ import { MSEntraIdTokenGrant, type TokenGrantReturn } from '../../ms-entra-id/to
 import { TokensCache, type ResourceDef } from './tokens-cache.js';
 import {SequentialProcessor} from "../../sequential-processor.js";
 import {Pooling} from "../../pooling.js";
-import { router as cachedTokenRouter } from './cached-token/index.js';
+import { router as cachedTokenRouter, extendsTokensCacheJSON } from './cached-token/index.js';
 import { RequestGetSet } from './request-get-set.js';
 
 // environment variables and configuration:
@@ -135,7 +135,7 @@ app.post("/accept-granted-access", express.json(), async (req: Request, res: Res
             resolve();
         });
     });
-    res.json(tokensCache.toJSON());
+    res.json(extendsTokensCacheJSON(tokensCache));
 });
 
 const resourceRouter = express.Router();

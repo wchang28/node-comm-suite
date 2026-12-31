@@ -7,6 +7,7 @@ export { router };
 
 export function extendsResourceAccess(resourceAccess: ResourceAccess) {
     const expiration_time = resourceAccess?.expiration_time;
+    const access_token = (resourceAccess?.access?.access_token || null);
     const nowTime = Date.now();
     const tokenExpired: boolean | null = (expiration_time != null ? nowTime > expiration_time : null);
     const msToExpired = (expiration_time != null ? expiration_time - nowTime : null);

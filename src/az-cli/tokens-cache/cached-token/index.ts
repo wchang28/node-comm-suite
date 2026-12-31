@@ -1,13 +1,12 @@
 import express, {Request, Response, NextFunction} from 'express';
 import { RequestGetSet } from '../request-get-set.js';
 import {router as objRouter, extendsResourceAccess} from './obj-router.js';
-import {type ResourceId, az_management_resource_id} from '../tokens-cache.js';
+import {type ResourceId, az_management_resource_id, TokensCache} from '../tokens-cache.js';
 
 const router = express.Router();
 export { router };
 
-router.get("/", (req: Request, res: Response) => {
-    const tokensCache = new RequestGetSet(req).tokensCache;
+export function extendsTokensCacheJSON(tokensCache: TokensCache) {
     const {
         loggedIn,
         minResourceExpirationTime,
@@ -17,7 +16,7 @@ router.get("/", (req: Request, res: Response) => {
         management,
         resources
     } = tokensCache.toJSON();
-    const output = {
+    const ret = {
         loggedIn,
         minResourceExpirationTime,
         minResourceExpiration,
@@ -26,7 +25,12 @@ router.get("/", (req: Request, res: Response) => {
         management: extendsResourceAccess(management),
         resources: resources.map(extendsResourceAccess)
     };
-    res.json(output);
+    return ret;
+}
+
+router.get("/", (req: Request, res: Response) => {
+    const {tokensCache} = new RequestGetSet(req);
+    res.json(extendsTokensCacheJSON(tokensCache));
 });
 
 router.use("/:resource_id", (req: Request, res: Response, next: NextFunction) => {

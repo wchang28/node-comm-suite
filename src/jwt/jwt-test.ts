@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
 import { decodeJwt, isJwtExpired, InvalidJwtError, type JwtHeader } from "./jwt-decode.js";
-import { MsEntraIdTokenClaims, type MsEntraIdJwtTokenClaim } from "./ms-entra-id-jwt-token-claim.js";
+import { MsEntraIdTokenClaims, type MsEntraIdJwtTokenClaim } from "../ms-entra-id/jwt-token-claim.js";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 
 export function testBase64Encode(): string {

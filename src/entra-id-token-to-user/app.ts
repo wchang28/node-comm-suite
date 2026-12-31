@@ -4,7 +4,7 @@ import helmet from 'helmet';
 import { loadStaticTokensDef } from './static-tokens.js';
 import type {StaticTokensDef, StaticAccessToken, UserId, StaticTokenRow, User } from './types.js';
 import { createRemoteJWKSet, jwtVerify, type JWTVerifyOptions } from "jose";
-import { type MsEntraIdJwtTokenClaim, MsEntraIdTokenClaims, getJWKSetUrl, getValidTokenIssuers } from '../jwt/ms-entra-id-jwt-token-claim.js';
+import { type MsEntraIdJwtTokenClaim, MsEntraIdTokenClaims, getJWKSetUrl, getValidTokenIssuers } from '../ms-entra-id/jwt-token-claim.js';
 import {error_message} from '../utils.js';
 import {HTTPServerHelper} from "../http-server-helper.js";
 import {gracefulAppShutdownHandler} from "../app-shutdown.js";

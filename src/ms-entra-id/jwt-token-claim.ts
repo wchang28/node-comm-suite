@@ -1,4 +1,4 @@
-import { isJwtExpired, type JwtPayload } from "./jwt-decode.js";
+import { isJwtExpired, type JwtPayload } from "../jwt/jwt-decode.js";
 
 /**
  * Claims found in Microsoft Entra ID (formerly Azure AD) access tokens and ID tokens.
