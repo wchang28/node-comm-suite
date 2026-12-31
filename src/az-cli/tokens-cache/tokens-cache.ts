@@ -94,7 +94,12 @@ export class TokensCache extends EventEmitter {
             this._resourceDefs = defs;
             this._resourceAccessMap = {};
             for (const def of defs) {
-                this._resourceAccessMap[def.id] = { ...def,  grant_time: null, expiration_time: null, access: null};
+                this._resourceAccessMap[def.id] = {
+                    ...def,
+                    grant_time: null,
+                    expiration_time: null,
+                    access: null
+                };
             }
             this.safeEmit('resource-defs-change', defs);
             this.safeEmit("change");
