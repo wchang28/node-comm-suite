@@ -4,7 +4,7 @@ export interface WebJobStorageConfig {
     rootFolder: string;
 }
 
-export interface FetchRepayConfig {
+export interface FetchRelayConfig {
     baseUrl: string;
     bearerToken?: string | null;
 }
@@ -12,7 +12,7 @@ export interface FetchRepayConfig {
 export interface AppConfig {
     webJobStorageConfig: WebJobStorageConfig;
     queueName: string;
-    fetchRepayConfig?: FetchRepayConfig;
+    fetchRelayConfig?: FetchRelayConfig;
     webServerConfig?: WebServerConfig;
 }
 

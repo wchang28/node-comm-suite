@@ -26,6 +26,7 @@
     "entra-id-token-to-user": "node dist/entra-id-token-to-user/app.js",
     "az-cli-sign-in-redirector": "node dist/az-cli/sign-in-redirector/app.js",
     "az-cli-tokens-cache": "node dist/az-cli/tokens-cache/app.js",
+    "web-job-processor": "node dist/web-job-processor/app.js",
     "postinstall": "npm run transpile"
   },
   "author": "Wen Chang",

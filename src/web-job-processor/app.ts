@@ -20,9 +20,9 @@ const appConfig = JSON.parse(fsSync.readFileSync(configFilePath, "utf8")) as App
 const DEFAULT_FETCH_RELAY_BASE_URL = "http://localhost:8080";
 const DEFAULT_FETCH_RELAY_BEARER_TOKEN: string | null = null;
 const DEFAULT_FETCH_REPAY_CONFIG = { baseUrl: DEFAULT_FETCH_RELAY_BASE_URL, bearerToken: DEFAULT_FETCH_RELAY_BEARER_TOKEN }; 
-const fetchRepayConfig = appConfig.fetchRepayConfig || DEFAULT_FETCH_REPAY_CONFIG;
-const fetchRepayBaseUrl = fetchRepayConfig.baseUrl ?? DEFAULT_FETCH_RELAY_BASE_URL;
-const fetchRepayBearerToken = fetchRepayConfig.bearerToken ?? DEFAULT_FETCH_RELAY_BEARER_TOKEN;
+const fetchRelayConfig = appConfig.fetchRelayConfig || DEFAULT_FETCH_REPAY_CONFIG;
+const fetchRelayBaseUrl = fetchRelayConfig.baseUrl ?? DEFAULT_FETCH_RELAY_BASE_URL;
+const fetchRelayBearerToken = fetchRelayConfig.bearerToken ?? DEFAULT_FETCH_RELAY_BEARER_TOKEN;
 ///////////////////////////////////////////////////////////////////////////////////////////////////////
 
 const webJobRootFolder: string = appConfig.webJobStorageConfig?.rootFolder || "";
@@ -64,7 +64,7 @@ if (!fsSync.existsSync(queueResponsesFolder)) {
 
 console.log(`[${new Date().toISOString()}] webJobRootFolder=${webJobRootFolder}`);
 console.log(`[${new Date().toISOString()}] queueFolder=${queueFolder}`);
-console.log(`[${new Date().toISOString()}] fetchRepayBaseUrl=${fetchRepayBaseUrl}`);
+console.log(`[${new Date().toISOString()}] fetchRelayBaseUrl=${fetchRelayBaseUrl}`);
 
 const app = express();
 app.disable('x-powered-by');
@@ -96,7 +96,7 @@ async function processRequest(requestEnvelope: RequestEnvelope) {
     const {reqId, content: requestContent} = requestEnvelope;
     const outputFileName = `${reqId}.json`;
     try {
-        const responseContent = await relayFetchRequest(fetchRepayBaseUrl, requestContent, fetchRepayBearerToken);
+        const responseContent = await relayFetchRequest(fetchRelayBaseUrl, requestContent, fetchRelayBearerToken);
         const output = {request: requestContent, response: responseContent};
         const outputFilePath = path.join(queueResponsesFolder, outputFileName);
         await fs.writeFile(outputFilePath, JSON.stringify(output, null, 2));
