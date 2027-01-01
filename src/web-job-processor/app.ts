@@ -46,6 +46,9 @@ const LISTEN_HOST = webServerConfig.listenHost ?? DEFAULT_LISTEN_HOST;
 const PORT = webServerConfig.listenPort ?? DEFAULT_LISTEN_PORT;
 ///////////////////////////////////////////////////////////////////////////////////////////////////////
 
+if (!fsSync.existsSync(webJobRootFolder)) {
+    fsSync.mkdirSync(webJobRootFolder, { recursive: true });
+}
 const queueFolder = path.join(webJobRootFolder, queueName);
 if (!fsSync.existsSync(queueFolder)) {
     fsSync.mkdirSync(queueFolder, { recursive: true });
