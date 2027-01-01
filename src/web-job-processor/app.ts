@@ -5,22 +5,63 @@ import {HTTPServerHelper} from "../http-server-helper.js";
 import {gracefulAppShutdownHandler} from "../app-shutdown.js";
 import {Pooling} from "../pooling.js";
 import fs from 'node:fs/promises';
+import fsSync from 'node:fs';
 import path from 'node:path';
-import {RequestContent, type RequestEnvelope, type RequestAckData as ResponseEnvelope, type RequestResponse} from "../sse-request/types.js";
+import {type RequestContent} from "../types.js";
 import {SequentialProcessor} from "../sequential-processor.js";
-import {is_json_content} from "../utils.js";
+import {relayFetchRequest} from "../relay-fetch-request.js";
+import type {AppConfig, WebServerConfig } from './app-config.js';
 
-const PORT: number = (process.env.PORT ? parseInt(process.env.PORT) : 8080);
-const LISTEN_HOST: string = process.env.LISTEN_HOST || '0.0.0.0';
-const QUEUE_FOLDER: string = process.env.QUEUE_FOLDER || '';
+const configFilePath = process.env.CONFIG_FILE_PATH ?? "web-job-processor-config.json";
+const appConfig = JSON.parse(fsSync.readFileSync(configFilePath, "utf8")) as AppConfig;
 
-if (!QUEUE_FOLDER) {
-    console.error(`[${new Date().toISOString()}] QUEUE_FOLDER environment variable is not set`);
+// fetch repay configuration
+///////////////////////////////////////////////////////////////////////////////////////////////////////
+const DEFAULT_FETCH_RELAY_BASE_URL = "http://localhost:8080";
+const DEFAULT_FETCH_RELAY_BEARER_TOKEN: string | null = null;
+const DEFAULT_FETCH_REPAY_CONFIG = { baseUrl: DEFAULT_FETCH_RELAY_BASE_URL, bearerToken: DEFAULT_FETCH_RELAY_BEARER_TOKEN }; 
+const fetchRepayConfig = appConfig.fetchRepayConfig || DEFAULT_FETCH_REPAY_CONFIG;
+const fetchRepayBaseUrl = fetchRepayConfig.baseUrl ?? DEFAULT_FETCH_RELAY_BASE_URL;
+const fetchRepayBearerToken = fetchRepayConfig.bearerToken ?? DEFAULT_FETCH_RELAY_BEARER_TOKEN;
+///////////////////////////////////////////////////////////////////////////////////////////////////////
+
+const webJobRootFolder: string = appConfig.webJobStorageConfig?.rootFolder || "";
+if (!webJobRootFolder) {
+    console.error(`[${new Date().toISOString()}] webJobRootFolder variable is not set`);
+    process.exit(1);
+}
+const queueName: string = appConfig.queueName || "";
+if (!queueName) {
+    console.error(`[${new Date().toISOString()}] queueName variable is not set`);
     process.exit(1);
 }
 
-const queueRequestsFolder = path.join(QUEUE_FOLDER, "/requests");
-const queueResponsesFolder = path.join(QUEUE_FOLDER, "/responses");
+// web server configuration defaults and initialization
+///////////////////////////////////////////////////////////////////////////////////////////////////////
+const DEFAULT_LISTEN_PORT: number = 8080;
+const DEFAULT_LISTEN_HOST: string = "0.0.0.0";
+const DEFAULT_WEB_SERVER_CONFIG: WebServerConfig = { listenPort: DEFAULT_LISTEN_PORT, listenHost: DEFAULT_LISTEN_HOST };
+const webServerConfig = appConfig.webServerConfig ?? DEFAULT_WEB_SERVER_CONFIG;
+const LISTEN_HOST = webServerConfig.listenHost ?? DEFAULT_LISTEN_HOST;
+const PORT = webServerConfig.listenPort ?? DEFAULT_LISTEN_PORT;
+///////////////////////////////////////////////////////////////////////////////////////////////////////
+
+const queueFolder = path.join(webJobRootFolder, queueName);
+if (!fsSync.existsSync(queueFolder)) {
+    fsSync.mkdirSync(queueFolder, { recursive: true });
+}
+const queueRequestsFolder = path.join(queueFolder, "requests");
+if (!fsSync.existsSync(queueRequestsFolder)) {
+    fsSync.mkdirSync(queueRequestsFolder, { recursive: true });
+}
+const queueResponsesFolder = path.join(queueFolder, "responses");
+if (!fsSync.existsSync(queueResponsesFolder)) {
+    fsSync.mkdirSync(queueResponsesFolder, { recursive: true });
+}
+
+console.log(`[${new Date().toISOString()}] webJobRootFolder=${webJobRootFolder}`);
+console.log(`[${new Date().toISOString()}] queueFolder=${queueFolder}`);
+console.log(`[${new Date().toISOString()}] fetchRepayBaseUrl=${fetchRepayBaseUrl}`);
 
 const app = express();
 app.disable('x-powered-by');
@@ -41,45 +82,19 @@ app.get('/health', (req: Request, res: Response) => {
     });
 });
 
-const BASE_URL = "http://localhost:8080";
-
-async function fetchRequest(requestContent: RequestContent) {
-    const {path, method, body, headers} = requestContent;
-    const url = `${BASE_URL}${path}`;
-    const response = await fetch(url, {method, body, headers});
-    const responseBody = await response.text();
-    let status = response.status;
-    let responseHeaders: Record<string, string> = {};
-    response.headers.forEach((value, key) => {
-        responseHeaders[key] = value;
-    });
-    let resBody: any = (responseBody ? responseBody : null);
-    const resContentType = responseHeaders['content-type'];
-    if (resContentType && is_json_content(resContentType) && resBody) {
-        try {
-            resBody = JSON.parse(responseBody);
-        } catch (err) {
-            console.error(`[${new Date().toISOString()}] Failed to parse JSON response:`, err);
-            status = 500;
-            resBody = {message: "Failed to parse JSON response"};
-            responseHeaders = {"content-type": "application/json"};
-        }
-    }
-    return {status, body: resBody, headers: {...responseHeaders}} as RequestResponse;
+type RequestId = string;
+interface RequestEnvelope {
+    reqId: RequestId;
+    content: RequestContent<any>;
 }
 
-async function makeRequest(requestEnvelope: RequestEnvelope) {
-    const {reqId, content: requestContent} = requestEnvelope;
-    const responseContent = await fetchRequest(requestContent);
-    return {reqId, response: responseContent} as ResponseEnvelope;
-}
-
+// DO NOT throw exception
 async function processRequest(requestEnvelope: RequestEnvelope) {
-    const {reqId} = requestEnvelope;
+    const {reqId, content: requestContent} = requestEnvelope;
     const outputFileName = `${reqId}.json`;
     try {
-        const responseEnvelope = await makeRequest(requestEnvelope);
-        const output = {request: requestEnvelope, response: responseEnvelope};
+        const responseContent = await relayFetchRequest(fetchRepayBaseUrl, requestContent, fetchRepayBearerToken);
+        const output = {request: requestContent, response: responseContent};
         const outputFilePath = path.join(queueResponsesFolder, outputFileName);
         await fs.writeFile(outputFilePath, JSON.stringify(output, null, 2));
     } catch (err) {
@@ -88,15 +103,14 @@ async function processRequest(requestEnvelope: RequestEnvelope) {
 }
 
 const webJobProcessor = new SequentialProcessor<RequestEnvelope[], void>(async (requestEnvelopes) => {
-    const reqPromises = requestEnvelopes.map(processRequest);
-    await Promise.all(reqPromises);
+    const promises = requestEnvelopes.map(processRequest);
+    await Promise.all(promises);
 });
 webJobProcessor.start();
 
 interface ReadResult<T> {
     data: T | null;
     err: Error | null;
-    filePath: string;
 }
 
 // DO NOT throw exception
@@ -104,47 +118,47 @@ async function readJSONFileContent<T>(filePath: string, deleteAfterRead: boolean
     try {
         const content = await fs.readFile(filePath, 'utf-8');
         const data: T = JSON.parse(content);
-        return {data, err: null, filePath} as ReadResult<T>;
+        return {data, err: null} as ReadResult<T>;
     } catch (err) {
-        return {data: null, err: err as Error, filePath} as ReadResult<T>;
+        return {data: null, err: err as Error} as ReadResult<T>;
     } finally {
         if (deleteAfterRead) {
-            await fs.unlink(filePath);
+            const fileExists = await fs.stat(filePath).then(() => true).catch(() => false);
+            if (fileExists) {
+                await fs.unlink(filePath);
+            }
         }
     }
+}
+
+interface RequestOrErr {
+    reqId: RequestId;
+    content: RequestContent<any> | null;
+    err: Error | null;
 }
 
 const queuePooling = new Pooling<void>(async () => {
     // get a list of all json files in the queue folder
     const files = await fs.readdir(queueRequestsFolder);
     const jsonFiles = files.filter(file => path.extname(file) === '.json');
-    const promises: Promise<ReadResult<RequestEnvelope>>[] = jsonFiles.map(async (file) => {
-        const fileBaseName = path.basename(file, '.json');
+    const promises: Promise<RequestOrErr>[] = jsonFiles.map(async (file) => {
+        const reqId = path.basename(file, '.json');
         const filePath = path.join(queueRequestsFolder, file);
-        const result = await readJSONFileContent<RequestEnvelope>(filePath, true);
-        try {
-            const {data: requestEnvelope} = result;
-            const reqId = requestEnvelope?.reqId;
-            if (!reqId) {
-                throw new Error(`Invalid request envelope: missing reqId in file ${filePath}`);
-            }
-            if (reqId !== fileBaseName) {
-                throw new Error(`Invalid request envelope: reqId (${reqId}) does not match file base name (${fileBaseName}) in file ${filePath}`);
-            }
-            return result;
-        } catch (err) {
-            return {data: null, err: err as Error, filePath} as ReadResult<RequestEnvelope>;
-        }
+        const result = await readJSONFileContent<RequestContent<any>>(filePath, true);
+        const {data: content, err} = result;
+        return {reqId, content, err} as RequestOrErr;
     });
     const result = await Promise.all(promises);
-    result.filter(r => r.err).forEach(({filePath, err}) => {
-        console.error(`[${new Date().toISOString()}] Failed to process JSON file: ${filePath}`, err);
+    result.filter(r => r.err).forEach(({reqId, err}) => {
+        console.error(`[${new Date().toISOString()}] Failed to process request: ${reqId}`, err);
     });
-    const requestEnvelopes = result.filter(r => r.data).map(({data}) => data!);
+    const requestEnvelopes = result.filter(r => r.content).map(({reqId, content}) => {
+        const envelope: RequestEnvelope = {reqId, content: content!};
+        return envelope;
+    });
     webJobProcessor.submit(requestEnvelopes);
 }, 50);
 queuePooling.start();
-
 
 const server = app.listen(PORT, LISTEN_HOST, (err?: Error) => {
     if (err) {
